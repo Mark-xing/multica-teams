@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
+import { cookies, headers } from "next/headers";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@multica/ui/components/ui/sonner";
 import { cn } from "@multica/ui/lib/utils";
 import { WebProviders } from "@/components/web-providers";
-import { LocaleSync } from "@/components/locale-sync";
+import { COOKIE_NAME, resolveServerLocale } from "@multica/core/i18n/server";
 import "./globals.css";
 
 // Font stack: Inter for Latin UI text + system Chinese fonts for zh content.
@@ -80,21 +81,31 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Read locale from cookie (highest priority) and Accept-Language (fallback).
+  // This SSR-resolves <html lang> on first render so the initial paint never
+  // flashes the wrong language — replacing the old client-only LocaleSync.
+  // NOTE: calling cookies() opts the layout into dynamic rendering. This is
+  // accepted in the architecture spec (R1) as the trade-off for no-FOUC SSR.
+  const cookieStore = await cookies();
+  const headerList = await headers();
+  const cookieValue = cookieStore.get(COOKIE_NAME)?.value ?? null;
+  const acceptLanguage = headerList.get("accept-language");
+  const locale = resolveServerLocale({ cookieValue, acceptLanguage });
+
   return (
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
       className={cn("antialiased font-sans h-full", inter.variable, geistMono.variable)}
     >
       <body className="h-full overflow-hidden">
-        <LocaleSync />
         <ThemeProvider>
-          <WebProviders>
+          <WebProviders initialLocale={locale}>
             {children}
           </WebProviders>
           <Toaster />

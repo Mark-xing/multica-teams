@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { CoreProvider } from "@multica/core/platform";
+import { I18nProvider, type Locale } from "@multica/core/i18n";
 import { WebNavigationProvider } from "@/platform/navigation";
 import {
   setLoggedInCookie,
@@ -34,7 +35,18 @@ function deriveWsUrl(): string | undefined {
   return `${proto}//${window.location.host}/ws`;
 }
 
-export function WebProviders({ children }: { children: React.ReactNode }) {
+export interface WebProvidersProps {
+  /**
+   * Locale resolved server-side from cookie + Accept-Language. The client
+   * I18nProvider initializes its i18next instance with the same value, so
+   * `<html lang>` on the server and the first `t(...)` call on the client
+   * render identical text — no FOUC, no hydration mismatch.
+   */
+  initialLocale: Locale;
+  children: React.ReactNode;
+}
+
+export function WebProviders({ initialLocale, children }: WebProvidersProps) {
   const cookieAuth = !hasLegacyToken();
   return (
     <CoreProvider
@@ -44,12 +56,14 @@ export function WebProviders({ children }: { children: React.ReactNode }) {
       onLogin={setLoggedInCookie}
       onLogout={clearLoggedInCookie}
     >
-      {/* Suspense boundary is required by Next.js for useSearchParams in
-          a client component mounted this high in the tree. */}
-      <Suspense fallback={null}>
-        <PageviewTracker />
-      </Suspense>
-      <WebNavigationProvider>{children}</WebNavigationProvider>
+      <I18nProvider env="web" initialLocale={initialLocale}>
+        {/* Suspense boundary is required by Next.js for useSearchParams in
+            a client component mounted this high in the tree. */}
+        <Suspense fallback={null}>
+          <PageviewTracker />
+        </Suspense>
+        <WebNavigationProvider>{children}</WebNavigationProvider>
+      </I18nProvider>
     </CoreProvider>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
 import { cn } from "@multica/ui/lib/utils";
 import { useAuthStore } from "@multica/core/auth";
+import { LocaleSwitcher } from "@multica/views/common/locale-switcher";
 import { useLocale } from "../i18n";
 import { GitHubMark, githubUrl, headerButtonClassName } from "./shared";
 
@@ -53,6 +54,7 @@ export function LandingHeader({
             <GitHubMark className="size-3.5" />
             {t.header.github}
           </Link>
+          <LocaleSwitcher triggerVariant={variant} />
           <Link
             href={user ? "/" : "/login"}
             className={headerButtonClassName("solid", variant)}

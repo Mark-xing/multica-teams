@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CoreProvider } from "@multica/core/platform";
+import { defaultStorage } from "@multica/core/platform";
+import { I18nProvider, detectInitialLocale } from "@multica/core/i18n";
 import { useAuthStore } from "@multica/core/auth";
 import { workspaceKeys, workspaceListOptions } from "@multica/core/workspace/queries";
 import { api } from "@multica/core/api";
@@ -187,6 +189,14 @@ async function handleDaemonLogout() {
 }
 
 export default function App() {
+  // Detect initial locale once at module mount; the I18nProvider listens for
+  // languageChanged and re-persists via the StorageAdapter on every switch,
+  // so we do not need to keep this in React state.
+  const initialLocale = detectInitialLocale({
+    env: "desktop",
+    storage: defaultStorage,
+  });
+
   return (
     <ThemeProvider>
       <CoreProvider
@@ -194,7 +204,13 @@ export default function App() {
         wsUrl={import.meta.env.VITE_WS_URL || "ws://localhost:8080/ws"}
         onLogout={handleDaemonLogout}
       >
-        <AppContent />
+        <I18nProvider
+          env="desktop"
+          initialLocale={initialLocale}
+          storage={defaultStorage}
+        >
+          <AppContent />
+        </I18nProvider>
       </CoreProvider>
       <Toaster />
       <UpdateNotification />
