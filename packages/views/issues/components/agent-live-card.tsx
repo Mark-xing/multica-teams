@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Bot, ChevronRight, ChevronDown, Loader2, ArrowDown, Brain, AlertCircle, Clock, CheckCircle2, XCircle, Square, Maximize2 } from "lucide-react";
+import { Bot, ChevronRight, ChevronDown, Loader2, ArrowDown, Brain, AlertCircle, Clock, CheckCircle2, XCircle, Square, Maximize2, MessageCircle, Send, Check } from "lucide-react";
 import { api } from "@multica/core/api";
+import { useT } from "@multica/core/i18n";
 import { useWSEvent } from "@multica/core/realtime";
 import type { TaskMessagePayload, TaskCompletedPayload, TaskFailedPayload, TaskCancelledPayload } from "@multica/core/types/events";
 import type { AgentTask } from "@multica/core/types/agent";
 import { cn } from "@multica/ui/lib/utils";
 import { toast } from "sonner";
+import { Button } from "@multica/ui/components/ui/button";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@multica/ui/components/ui/collapsible";
 import { useActorName } from "@multica/core/workspace/hooks";
@@ -16,10 +18,10 @@ import { AgentTranscriptDialog } from "./agent-transcript-dialog";
 
 // ─── Shared types & helpers ─────────────────────────────────────────────────
 
-/** A unified timeline entry: tool calls, thinking, text, and errors in chronological order. */
+/** A unified timeline entry: tool calls, thinking, text, errors, and input requests in chronological order. */
 interface TimelineItem {
   seq: number;
-  type: "tool_use" | "tool_result" | "thinking" | "text" | "error";
+  type: "tool_use" | "tool_result" | "thinking" | "text" | "error" | "input_request" | "input_response";
   tool?: string;
   content?: string;
   input?: Record<string, unknown>;
@@ -270,6 +272,7 @@ interface SingleAgentLiveCardProps {
 }
 
 function SingleAgentLiveCard({ task, items, issueId, agentName }: SingleAgentLiveCardProps) {
+  const { t } = useT("issues");
   const [elapsed, setElapsed] = useState("");
   const [open, setOpen] = useState(false);
   const [autoScroll, setAutoScroll] = useState(true);
@@ -309,7 +312,7 @@ function SingleAgentLiveCard({ task, items, issueId, agentName }: SingleAgentLiv
     try {
       await api.cancelTask(issueId, task.id);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to cancel task");
+      toast.error(e instanceof Error ? e.message : t("agentLiveCard.cancelTaskFailed"));
       setCancelling(false);
     }
   }, [task.id, issueId, cancelling]);
@@ -351,7 +354,7 @@ function SingleAgentLiveCard({ task, items, issueId, agentName }: SingleAgentLiv
           <button
             onClick={(e) => { e.stopPropagation(); setTranscriptOpen(true); }}
             className="flex items-center justify-center rounded p-1 text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors"
-            title="Expand transcript"
+            title={t("agentLiveCard.expandTranscript")}
           >
             <Maximize2 className="h-3 w-3" />
           </button>
@@ -359,10 +362,10 @@ function SingleAgentLiveCard({ task, items, issueId, agentName }: SingleAgentLiv
             onClick={(e) => { e.stopPropagation(); handleCancel(); }}
             disabled={cancelling}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
-            title="Stop agent"
+            title={t("agentLiveCard.stopAgent")}
           >
             {cancelling ? <Loader2 className="h-3 w-3 animate-spin" /> : <Square className="h-3 w-3" />}
-            <span>Stop</span>
+            <span>{t("agentLiveCard.stop")}</span>
           </button>
           <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
         </div>
@@ -383,7 +386,7 @@ function SingleAgentLiveCard({ task, items, issueId, agentName }: SingleAgentLiv
               className="relative max-h-80 overflow-y-auto overscroll-y-contain border-t border-info/10 px-3 py-2 space-y-0.5"
             >
               {items.map((item, idx) => (
-                <TimelineRow key={`${item.seq}-${idx}`} item={item} />
+                <TimelineRow key={`${item.seq}-${idx}`} item={item} taskId={task.id} />
               ))}
 
               {!autoScroll && (
@@ -404,9 +407,10 @@ function SingleAgentLiveCard({ task, items, issueId, agentName }: SingleAgentLiv
             </div>
           ) : (
             <div className="border-t border-info/10 px-3 py-3">
-              <p className="text-xs text-muted-foreground">
-                Live log is not available for this agent provider. Results will appear when the task completes.
-              </p>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="h-3 w-3 animate-spin text-info/60" />
+                <span>{t("agentLiveCard.workingHint")}</span>
+              </div>
             </div>
           )}
         </div>
@@ -490,6 +494,7 @@ export function TaskRunHistory({ issueId }: TaskRunHistoryProps) {
 }
 
 function TaskRunEntry({ task }: { task: AgentTask }) {
+  const { t } = useT("issues");
   const { getActorName } = useActorName();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<TimelineItem[] | null>(null);
@@ -552,7 +557,7 @@ function TaskRunEntry({ task }: { task: AgentTask }) {
             }
           }}
           className="flex items-center justify-center rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors cursor-pointer"
-          title="Expand transcript"
+          title={t("agentLiveCard.expandTranscript")}
         >
           <Maximize2 className="h-3 w-3" />
         </span>
@@ -590,7 +595,7 @@ function TaskRunEntry({ task }: { task: AgentTask }) {
 
 // ─── Shared timeline row rendering ──────────────────────────────────────────
 
-function TimelineRow({ item }: { item: TimelineItem }) {
+function TimelineRow({ item, taskId }: { item: TimelineItem; taskId?: string }) {
   switch (item.type) {
     case "tool_use":
       return <ToolCallRow item={item} />;
@@ -602,6 +607,10 @@ function TimelineRow({ item }: { item: TimelineItem }) {
       return <TextRow item={item} />;
     case "error":
       return <ErrorRow item={item} />;
+    case "input_request":
+      return <InputRequestRow item={item} taskId={taskId} />;
+    case "input_response":
+      return <InputResponseRow item={item} />;
     default:
       return null;
   }
@@ -704,6 +713,101 @@ function ErrorRow({ item }: { item: TimelineItem }) {
     <div className="flex items-start gap-1.5 px-1 -mx-1 py-0.5 text-xs">
       <AlertCircle className="h-3 w-3 shrink-0 text-destructive mt-0.5" />
       <span className="text-destructive">{item.content}</span>
+    </div>
+  );
+}
+
+// ─── Interactive input request/response ─────────────────────────────────────
+
+function InputRequestRow({ item, taskId }: { item: TimelineItem; taskId?: string }) {
+  const { t } = useT("issues");
+  const [reply, setReply] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const inputId = (item.input?.input_id as string) ?? "";
+  const options = (item.input?.options as string[]) ?? [];
+
+  const handleSubmit = useCallback(async (response: string) => {
+    if (!taskId || !inputId || submitting || submitted) return;
+    setSubmitting(true);
+    try {
+      await api.submitTaskInput(taskId, inputId, response);
+      setSubmitted(true);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("agentLiveCard.submitResponseFailed"));
+    } finally {
+      setSubmitting(false);
+    }
+  }, [taskId, inputId, submitting, submitted]);
+
+  if (submitted) {
+    return (
+      <div className="flex items-start gap-1.5 px-1 -mx-1 py-1 text-xs">
+        <Check className="h-3 w-3 shrink-0 text-emerald-500 mt-0.5" />
+        <span className="text-muted-foreground">
+          <span className="font-medium text-foreground">{item.content}</span>
+          {" → "}{t("agentLiveCard.replied", { reply: reply || "✓" })}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="my-1 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5 space-y-2">
+      <div className="flex items-start gap-2">
+        <MessageCircle className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+        <p className="text-xs font-medium text-foreground">{item.content}</p>
+      </div>
+
+      {options.length > 0 ? (
+        /* Choice mode: show option buttons */
+        <div className="flex flex-wrap gap-1.5 ml-5">
+          {options.map((opt) => (
+            <Button
+              key={opt}
+              variant="outline"
+              size="sm"
+              disabled={submitting}
+              onClick={() => { setReply(opt); handleSubmit(opt); }}
+              className="h-7 text-xs"
+            >
+              {opt}
+            </Button>
+          ))}
+        </div>
+      ) : (
+        /* Free-form mode: show input + send button */
+        <div className="flex items-center gap-1.5 ml-5">
+          <input
+            type="text"
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && reply.trim()) handleSubmit(reply.trim()); }}
+            placeholder={t("agentLiveCard.responsePlaceholder")}
+            className="flex-1 rounded-md border bg-background px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-ring"
+            disabled={submitting}
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={!reply.trim() || submitting}
+            onClick={() => handleSubmit(reply.trim())}
+          >
+            {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InputResponseRow({ item }: { item: TimelineItem }) {
+  return (
+    <div className="flex items-start gap-1.5 px-1 -mx-1 py-0.5 text-xs">
+      <Check className="h-3 w-3 shrink-0 text-emerald-500 mt-0.5" />
+      <span className="text-muted-foreground">
+        User responded: <span className="font-medium text-foreground">{item.content}</span>
+      </span>
     </div>
   );
 }

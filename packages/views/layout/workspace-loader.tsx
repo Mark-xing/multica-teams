@@ -1,5 +1,7 @@
 "use client";
 
+import { Trans } from "react-i18next";
+import { useT } from "@multica/core/i18n";
 import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
 
 /**
@@ -13,6 +15,7 @@ import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
  * workspace have been freshly fetched.
  */
 export function WorkspaceLoader({ name }: { name?: string | null }) {
+  const { t } = useT("layout");
   return (
     <div
       className="flex h-svh w-full items-center justify-center bg-background"
@@ -23,10 +26,16 @@ export function WorkspaceLoader({ name }: { name?: string | null }) {
         <MulticaIcon className="size-8 animate-pulse" />
         {name ? (
           <p className="text-sm text-muted-foreground">
-            Loading <span className="font-medium text-foreground">{name}</span>…
+            <Trans
+              i18nKey="layout:workspace.loadingNamed"
+              values={{ name }}
+              components={[
+                <span key="0" className="font-medium text-foreground" />,
+              ]}
+            />
           </p>
         ) : (
-          <p className="text-sm text-muted-foreground">Loading workspace…</p>
+          <p className="text-sm text-muted-foreground">{t("workspace.loading")}</p>
         )}
       </div>
     </div>

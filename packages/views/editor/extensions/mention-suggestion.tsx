@@ -15,6 +15,7 @@ import { getCurrentWsId } from "@multica/core/platform";
 import { flattenIssueBuckets, issueKeys } from "@multica/core/issues/queries";
 import { workspaceKeys } from "@multica/core/workspace/queries";
 import { api } from "@multica/core/api";
+import { useT } from "@multica/core/i18n";
 import type { Issue, ListIssuesCache, MemberWithUser, Agent } from "@multica/core/types";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { StatusIcon } from "../../issues/components/status-icon";
@@ -78,6 +79,7 @@ function groupItems(items: MentionItem[]): MentionGroup[] {
 
 const MentionList = forwardRef<MentionListRef, MentionListProps>(
   function MentionList({ items, command }, ref) {
+    const { t } = useT("editor");
     const [selectedIndex, setSelectedIndex] = useState(0);
     const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -118,12 +120,15 @@ const MentionList = forwardRef<MentionListRef, MentionListProps>(
     if (items.length === 0) {
       return (
         <div className="rounded-md border bg-popover p-2 text-xs text-muted-foreground shadow-md">
-          No results
+          {t("mention.noResults")}
         </div>
       );
     }
 
-    const groups = groupItems(items);
+    const groups = groupItems(items).map((g) => ({
+      ...g,
+      label: g.label === "Users" ? t("mention.users") : g.label === "Issues" ? t("mention.issues") : g.label,
+    }));
 
     // Build a flat index mapping: globalIndex → item
     let globalIndex = 0;
@@ -169,6 +174,7 @@ function MentionRow({
   onSelect: () => void;
   buttonRef: (el: HTMLButtonElement | null) => void;
 }) {
+  const { t } = useT("editor");
   if (item.type === "issue") {
     // Visually dim closed issues (done/cancelled) so they're distinguishable
     // from active ones in the suggestion list — they're still selectable.
@@ -209,9 +215,11 @@ function MentionRow({
         actorId={item.id}
         size={20}
       />
-      <span className="truncate font-medium">{item.label}</span>
+      <span className="truncate font-medium">
+        {item.type === "all" && item.id === "all" ? t("mention.allMembers") : item.label}
+      </span>
       {item.type === "agent" && (
-        <Badge variant="outline" className="ml-auto text-[10px] h-4 px-1.5">Agent</Badge>
+        <Badge variant="outline" className="ml-auto text-[10px] h-4 px-1.5">{t("mention.agent")}</Badge>
       )}
     </button>
   );

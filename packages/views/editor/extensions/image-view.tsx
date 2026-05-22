@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@multica/ui/lib/utils";
+import { useT } from "@multica/core/i18n";
 
 // ---------------------------------------------------------------------------
 // Lightbox — full-screen image preview (ESC or click backdrop to close)
@@ -55,6 +56,7 @@ function ImageLightbox({
 // ---------------------------------------------------------------------------
 
 function ImageView({ node, editor, selected, deleteNode }: NodeViewProps) {
+  const { t } = useT("editor");
   const src = node.attrs.src as string;
   const alt = (node.attrs.alt as string) || "";
   const title = node.attrs.title as string | undefined;
@@ -75,9 +77,9 @@ function ImageView({ node, editor, selected, deleteNode }: NodeViewProps) {
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(src);
-      toast.success("Link copied");
+      toast.success(t("attachment.copied"));
     } catch {
-      toast.error("Failed to copy link");
+      toast.error(t("attachment.copyFailed"));
     }
   };
 
@@ -104,16 +106,16 @@ function ImageView({ node, editor, selected, deleteNode }: NodeViewProps) {
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
-            <button type="button" onClick={handleView} title="View image">
+            <button type="button" onClick={handleView} title={t("attachment.viewImage")}>
               <Maximize2 className="size-3.5" />
             </button>
-            <button type="button" onClick={handleDownload} title="Download">
+            <button type="button" onClick={handleDownload} title={t("attachment.download")}>
               <Download className="size-3.5" />
             </button>
             <button
               type="button"
               onClick={handleCopyLink}
-              title="Copy link"
+              title={t("attachment.copyLink")}
             >
               <LinkIcon className="size-3.5" />
             </button>
@@ -121,7 +123,7 @@ function ImageView({ node, editor, selected, deleteNode }: NodeViewProps) {
               <button
                 type="button"
                 onClick={() => deleteNode()}
-                title="Delete"
+                title={t("attachment.delete")}
               >
                 <Trash2 className="size-3.5" />
               </button>

@@ -12,6 +12,7 @@ import {
 } from "@multica/core/projects/config";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
+import { useT } from "@multica/core/i18n";
 import { memberListOptions, agentListOptions } from "@multica/core/workspace/queries";
 import { useActorName } from "@multica/core/workspace/hooks";
 import type { ProjectStatus, ProjectPriority } from "@multica/core/types";
@@ -54,6 +55,7 @@ function PillButton({
 }
 
 export function CreateProjectModal({ onClose }: { onClose: () => void }) {
+  const { t } = useT("common");
   const router = useNavigation();
   const workspace = useCurrentWorkspace();
   const workspaceName = workspace?.name;
@@ -83,7 +85,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
     (a) => !a.archived_at && a.name.toLowerCase().includes(leadQuery),
   );
 
-  const leadLabel = leadType && leadId ? getActorName(leadType, leadId) : "Lead";
+  const leadLabel = leadType && leadId ? getActorName(leadType, leadId) : t("modalsCreateProject.lead");
 
   const createProject = useCreateProject();
 
@@ -101,10 +103,10 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
         lead_id: leadId,
       });
       onClose();
-      toast.success("Project created");
+      toast.success(t("modalsCreateProject.projectCreated"));
       router.push(wsPaths.projectDetail(project.id));
     } catch {
-      toast.error("Failed to create project");
+      toast.error(t("modalsCreateProject.failedToCreate"));
     } finally {
       setSubmitting(false);
     }
@@ -123,13 +125,13 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
             : "!max-w-2xl !w-full !h-96 !-translate-y-1/2",
         )}
       >
-        <DialogTitle className="sr-only">New Project</DialogTitle>
+        <DialogTitle className="sr-only">{t("modalsCreateProject.newProject")}</DialogTitle>
 
         <div className="flex items-center justify-between px-5 pt-3 pb-2 shrink-0">
           <div className="flex items-center gap-1.5 text-xs">
             <span className="text-muted-foreground">{workspaceName}</span>
             <ChevronRight className="size-3 text-muted-foreground/50" />
-            <span className="font-medium">New project</span>
+            <span className="font-medium">{t("modalsCreateProject.newProjectLabel")}</span>
           </div>
           <div className="flex items-center gap-1">
             <Tooltip>
@@ -143,7 +145,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                   </button>
                 }
               />
-              <TooltipContent side="bottom">{isExpanded ? "Collapse" : "Expand"}</TooltipContent>
+              <TooltipContent side="bottom">{isExpanded ? t("modalsCreateProject.collapse") : t("modalsCreateProject.expand")}</TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger
@@ -156,7 +158,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                   </button>
                 }
               />
-              <TooltipContent side="bottom">Close</TooltipContent>
+              <TooltipContent side="bottom">{t("modalsCreateProject.close")}</TooltipContent>
             </Tooltip>
           </div>
         </div>
@@ -168,7 +170,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                 <button
                   type="button"
                   className="text-2xl cursor-pointer rounded-lg p-1 -ml-1 hover:bg-accent/60 transition-colors"
-                  title="Choose icon"
+                  title={t("modalsCreateProject.chooseIcon")}
                 >
                   {icon || "📁"}
                 </button>
@@ -186,7 +188,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
           <TitleEditor
             autoFocus
             defaultValue=""
-            placeholder="Project title"
+            placeholder={t("modalsCreateProject.projectTitlePlaceholder")}
             className="text-lg font-semibold"
             onChange={(v) => setTitle(v)}
             onSubmit={handleSubmit}
@@ -197,7 +199,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
           <ContentEditor
             ref={descEditorRef}
             defaultValue=""
-            placeholder="Add description..."
+            placeholder={t("modalsCreateProject.addDescriptionPlaceholder")}
             debounceMs={500}
           />
         </div>
@@ -257,7 +259,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                       <span>{leadLabel}</span>
                     </>
                   ) : (
-                    <span className="text-muted-foreground">Lead</span>
+                    <span className="text-muted-foreground">{t("modalsCreateProject.lead")}</span>
                   )}
                 </PillButton>
               }
@@ -268,7 +270,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                   type="text"
                   value={leadFilter}
                   onChange={(e) => setLeadFilter(e.target.value)}
-                  placeholder="Assign lead..."
+                  placeholder={t("modalsCreateProject.assignLeadPlaceholder")}
                   className="w-full bg-transparent text-sm placeholder:text-muted-foreground outline-none"
                 />
               </div>
@@ -283,12 +285,12 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent transition-colors"
                 >
                   <UserMinus className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-muted-foreground">No lead</span>
+                  <span className="text-muted-foreground">{t("modalsCreateProject.noLead")}</span>
                 </button>
                 {filteredMembers.length > 0 && (
                   <>
                     <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Members
+                      {t("modalsCreateProject.members")}
                     </div>
                     {filteredMembers.map((m) => (
                       <button
@@ -310,7 +312,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                 {filteredAgents.length > 0 && (
                   <>
                     <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Agents
+                      {t("modalsCreateProject.agents")}
                     </div>
                     {filteredAgents.map((a) => (
                       <button
@@ -333,7 +335,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                   filteredAgents.length === 0 &&
                   leadFilter && (
                     <div className="px-2 py-3 text-center text-sm text-muted-foreground">
-                      No results
+                      {t("modalsCreateProject.noResults")}
                     </div>
                   )}
               </div>
@@ -343,7 +345,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
 
         <div className="flex items-center justify-end px-4 py-3 border-t shrink-0">
           <Button size="sm" onClick={handleSubmit} disabled={!title.trim() || submitting}>
-            {submitting ? "Creating..." : "Create Project"}
+            {submitting ? t("modalsCreateProject.creating") : t("modalsCreateProject.createProject")}
           </Button>
         </div>
       </DialogContent>

@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogTitle } from "@multica/ui/components/ui/di
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@multica/ui/components/ui/collapsible";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { api } from "@multica/core/api";
+import { useT } from "@multica/core/i18n";
 import type { AgentTask, Agent, AgentRuntime } from "@multica/core/types/agent";
 import { redactSecrets } from "../utils/redact";
 
@@ -163,6 +164,7 @@ export function AgentTranscriptDialog({
   agentName,
   isLive = false,
 }: AgentTranscriptDialogProps) {
+  const { t } = useT("issues");
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState("");
   const [copied, setCopied] = useState(false);
@@ -265,7 +267,7 @@ export function AgentTranscriptDialog({
         className="!max-w-4xl !w-[calc(100vw-4rem)] !max-h-[calc(100vh-4rem)] !h-[calc(100vh-4rem)] flex flex-col !p-0 !gap-0 overflow-hidden"
         showCloseButton={false}
       >
-        <DialogTitle className="sr-only">Agent Execution Transcript</DialogTitle>
+        <DialogTitle className="sr-only">{t("agentLiveCard.transcriptTitle")}</DialogTitle>
 
         {/* ── Header ─────────────────────────────────────────────── */}
         <div className="border-b px-4 py-3 shrink-0 space-y-2">
@@ -290,7 +292,7 @@ export function AgentTranscriptDialog({
                 className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                {copied ? "Copied" : "Copy all"}
+                {copied ? t("agentLiveCard.copyAllCopied") : t("agentLiveCard.copyAll")}
               </button>
               <button
                 onClick={() => onOpenChange(false)}
@@ -378,7 +380,7 @@ export function AgentTranscriptDialog({
                   Waiting for events...
                 </div>
               ) : (
-                "No execution data recorded."
+                t("agentLiveCard.transcriptEmpty")
               )}
             </div>
           ) : (
@@ -438,6 +440,7 @@ function TimelineBar({
   selectedIdx: number | null;
   onSegmentClick: (idx: number) => void;
 }) {
+  const { t } = useT("issues");
   // Group consecutive items of the same color into segments for cleaner display
   const segments: { startIdx: number; endIdx: number; color: EventColor; count: number }[] = [];
   let currentColor: EventColor | null = null;
@@ -459,7 +462,7 @@ function TimelineBar({
   }
 
   return (
-    <div className="flex gap-0.5 h-5 rounded overflow-hidden" role="navigation" aria-label="Timeline">
+    <div className="flex gap-0.5 h-5 rounded overflow-hidden" role="navigation" aria-label={t("agentLiveCard.timelineNav")}>
       {segments.map((seg, segIdx) => {
         const isSelected = selectedIdx !== null && selectedIdx >= seg.startIdx && selectedIdx <= seg.endIdx;
         const color = colorClasses[seg.color];

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@multica/core/api";
+import { useT } from "@multica/core/i18n";
 import {
   workspaceKeys,
   workspaceListOptions,
@@ -34,6 +35,7 @@ export interface InvitePageProps {
  * layered on by the desktop overlay; web just renders the page directly.
  */
 export function InvitePage({ invitationId, onBack }: InvitePageProps) {
+  const { t } = useT("common");
   const { push } = useNavigation();
   const qc = useQueryClient();
   const [accepting, setAccepting] = useState(false);
@@ -72,7 +74,7 @@ export function InvitePage({ invitationId, onBack }: InvitePageProps) {
         : fallbackDest;
       setTimeout(() => push(dest), 1000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to accept invitation");
+      setError(e instanceof Error ? e.message : t("invite.acceptFailed"));
     } finally {
       setAccepting(false);
     }
@@ -86,7 +88,7 @@ export function InvitePage({ invitationId, onBack }: InvitePageProps) {
       setDone("declined");
       qc.invalidateQueries({ queryKey: workspaceKeys.myInvitations() });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to decline invitation");
+      setError(e instanceof Error ? e.message : t("invite.declineFailed"));
     } finally {
       setDeclining(false);
     }
@@ -115,12 +117,12 @@ export function InvitePage({ invitationId, onBack }: InvitePageProps) {
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
               <X className="h-6 w-6 text-muted-foreground" />
             </div>
-            <h2 className="text-lg font-semibold">Invitation not found</h2>
+            <h2 className="text-lg font-semibold">{t("invite.notFound")}</h2>
             <p className="text-sm text-muted-foreground text-center">
-              This invitation may have expired, been revoked, or doesn&apos;t belong to your account.
+              {t("invite.notFoundDesc")}
             </p>
             <Button variant="outline" onClick={() => push(fallbackDest)}>
-              Go to dashboard
+              {t("invite.goToDashboard")}
             </Button>
           </CardContent>
         </Card>
@@ -136,8 +138,8 @@ export function InvitePage({ invitationId, onBack }: InvitePageProps) {
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
               <Check className="h-6 w-6 text-primary" />
             </div>
-            <h2 className="text-lg font-semibold">You joined {invitation.workspace_name}!</h2>
-            <p className="text-sm text-muted-foreground">Redirecting to workspace...</p>
+            <h2 className="text-lg font-semibold">{t("invite.joined", { name: invitation.workspace_name })}</h2>
+            <p className="text-sm text-muted-foreground">{t("invite.redirecting")}</p>
           </CardContent>
         </Card>
       </InviteShell>
@@ -149,10 +151,10 @@ export function InvitePage({ invitationId, onBack }: InvitePageProps) {
       <InviteShell onBack={onBack}>
         <Card className="w-full max-w-md">
           <CardContent className="flex flex-col items-center gap-4 py-12">
-            <h2 className="text-lg font-semibold">Invitation declined</h2>
-            <p className="text-sm text-muted-foreground">You won&apos;t be added to this workspace.</p>
+            <h2 className="text-lg font-semibold">{t("invite.declined")}</h2>
+            <p className="text-sm text-muted-foreground">{t("invite.declinedDesc")}</p>
             <Button variant="outline" onClick={() => push(fallbackDest)}>
-              Go to dashboard
+              {t("invite.goToDashboard")}
             </Button>
           </CardContent>
         </Card>
@@ -162,6 +164,7 @@ export function InvitePage({ invitationId, onBack }: InvitePageProps) {
 
   const isExpired = invitation.status !== "pending";
   const isAlreadyHandled = invitation.status === "accepted" || invitation.status === "declined";
+  const inviterName = invitation.inviter_name || invitation.inviter_email;
 
   return (
     <InviteShell onBack={onBack}>
@@ -173,21 +176,22 @@ export function InvitePage({ invitationId, onBack }: InvitePageProps) {
 
           <div className="text-center space-y-2">
             <h2 className="text-xl font-semibold">
-              Join {invitation.workspace_name ?? "workspace"}
+              {t("invite.join", { name: invitation.workspace_name ?? t("invite.workspaceFallback") })}
             </h2>
             <p className="text-sm text-muted-foreground">
-              <strong>{invitation.inviter_name || invitation.inviter_email}</strong>{" "}
-              invited you to join as {invitation.role === "admin" ? "an admin" : "a member"}.
+              {invitation.role === "admin"
+                ? t("invite.invitedAsAdmin", { inviter: inviterName })
+                : t("invite.invitedAsMember", { inviter: inviterName })}
             </p>
           </div>
 
           {isAlreadyHandled ? (
             <div className="text-sm text-muted-foreground">
-              This invitation has already been {invitation.status}.
+              {t("invite.alreadyHandled", { status: invitation.status })}
             </div>
           ) : isExpired ? (
             <div className="text-sm text-muted-foreground">
-              This invitation has expired.
+              {t("invite.expired")}
             </div>
           ) : (
             <div className="flex gap-3 w-full">
@@ -197,14 +201,14 @@ export function InvitePage({ invitationId, onBack }: InvitePageProps) {
                 onClick={handleDecline}
                 disabled={accepting || declining}
               >
-                {declining ? "Declining..." : "Decline"}
+                {declining ? t("invite.declining") : t("invite.decline")}
               </Button>
               <Button
                 className="flex-1"
                 onClick={handleAccept}
                 disabled={accepting || declining}
               >
-                {accepting ? "Joining..." : "Accept & Join"}
+                {accepting ? t("invite.joining") : t("invite.accept")}
               </Button>
             </div>
           )}
@@ -230,6 +234,7 @@ function InviteShell({
   onBack?: () => void;
   children: ReactNode;
 }) {
+  const { t } = useT("common");
   const logout = useLogout();
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center bg-background px-6 py-12">
@@ -241,7 +246,7 @@ function InviteShell({
           onClick={onBack}
         >
           <ArrowLeft />
-          Back
+          {t("invite.back")}
         </Button>
       )}
       <Button
@@ -251,7 +256,7 @@ function InviteShell({
         onClick={logout}
       >
         <LogOut />
-        Log out
+        {t("invite.logout")}
       </Button>
       {children}
     </div>

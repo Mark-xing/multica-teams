@@ -11,12 +11,9 @@ import {
   ChartContainer,
   type ChartConfig,
 } from "@multica/ui/components/ui/chart";
+import { useT } from "@multica/core/i18n";
 import type { DailyTokenData } from "../../utils";
 import { formatTokens } from "../../utils";
-
-const tokenChartConfig = {
-  total: { label: "Total", color: "hsl(var(--chart-1))" },
-} satisfies ChartConfig;
 
 type DailyTokenRow = DailyTokenData & { total: number };
 
@@ -52,14 +49,15 @@ function TokenTooltipContent({
   payload?: Array<{ payload: DailyTokenRow }>;
   label?: string;
 }) {
+  const { t } = useT("runtimes");
   if (!active || !payload?.length) return null;
   const row = payload[0]!.payload;
 
   const items = [
-    { label: "Input", value: row.input },
-    { label: "Output", value: row.output },
-    { label: "Cache Read", value: row.cacheRead },
-    { label: "Cache Write", value: row.cacheWrite },
+    { label: t("charts.dailyTokens.input"), value: row.input },
+    { label: t("charts.dailyTokens.output"), value: row.output },
+    { label: t("charts.dailyTokens.cacheRead"), value: row.cacheRead },
+    { label: t("charts.dailyTokens.cacheWrite"), value: row.cacheWrite },
   ];
 
   return (
@@ -78,7 +76,7 @@ function TokenTooltipContent({
           </div>
         ))}
         <div className="flex items-center justify-between gap-6 border-t pt-1 mt-0.5 font-medium">
-          <span>Total</span>
+          <span>{t("charts.dailyTokens.total")}</span>
           <span className="font-mono tabular-nums">
             {formatTokens(row.total)}
           </span>
@@ -89,6 +87,7 @@ function TokenTooltipContent({
 }
 
 export function DailyTokenChart({ data }: { data: DailyTokenData[] }) {
+  const { t } = useT("runtimes");
   const chartData = useMemo<DailyTokenRow[]>(
     () =>
       data.map((d) => ({
@@ -100,13 +99,17 @@ export function DailyTokenChart({ data }: { data: DailyTokenData[] }) {
   const ticks = useMemo(() => computeNiceTicks(chartData), [chartData]);
   const yMax = ticks[ticks.length - 1] ?? 0;
 
+  const chartConfig = {
+    total: { label: t("charts.dailyTokens.total"), color: "hsl(var(--chart-1))" },
+  } satisfies ChartConfig;
+
   return (
     <div className="rounded-lg border p-4">
       <h4 className="text-xs font-medium text-muted-foreground mb-3">
-        Daily Token Usage
+        {t("charts.dailyTokens.title")}
       </h4>
       <ChartContainer
-        config={tokenChartConfig}
+        config={chartConfig}
         className="aspect-[2.5/1] w-full"
       >
         <AreaChart

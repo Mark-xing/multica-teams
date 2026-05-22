@@ -13,6 +13,7 @@ import {
 } from "@multica/core/projects/config";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
+import { useT } from "@multica/core/i18n";
 import { memberListOptions, agentListOptions } from "@multica/core/workspace/queries";
 import { useModalStore } from "@multica/core/modals";
 import { AppLink } from "../../navigation";
@@ -37,17 +38,18 @@ import type { Project, ProjectStatus, ProjectPriority, UpdateProjectRequest } fr
 import { PageHeader } from "../../layout/page-header";
 import { PriorityIcon } from "../../issues/components/priority-icon";
 
-function formatRelativeDate(date: string): string {
+function formatRelativeDate(date: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
   const diff = Date.now() - new Date(date).getTime();
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  if (days < 1) return "Today";
-  if (days === 1) return "1d ago";
-  if (days < 30) return `${days}d ago`;
+  if (days < 1) return t("projects.today");
+  if (days === 1) return t("projects.dayAgo");
+  if (days < 30) return t("projects.daysAgo", { count: days });
   const months = Math.floor(days / 30);
-  return `${months}mo ago`;
+  return t("projects.monthsAgo", { count: months });
 }
 
 function ProjectRow({ project }: { project: Project }) {
+  const { t } = useT("common");
   const wsId = useWorkspaceId();
   const wsPaths = useWorkspacePaths();
   const statusCfg = PROJECT_STATUS_CONFIG[project.status];
@@ -166,7 +168,7 @@ function ProjectRow({ project }: { project: Project }) {
               type="text"
               value={leadFilter}
               onChange={(e) => setLeadFilter(e.target.value)}
-              placeholder="Assign lead..."
+              placeholder={t("projects.assignLeadPlaceholder")}
               className="w-full bg-transparent text-sm placeholder:text-muted-foreground outline-none"
             />
           </div>
@@ -177,11 +179,11 @@ function ProjectRow({ project }: { project: Project }) {
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent transition-colors"
             >
               <UserMinus className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-muted-foreground">No lead</span>
+              <span className="text-muted-foreground">{t("projects.noLead")}</span>
             </button>
             {filteredMembers.length > 0 && (
               <>
-                <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground uppercase tracking-wider">Members</div>
+                <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("projects.members")}</div>
                 {filteredMembers.map((m) => (
                   <button
                     type="button"
@@ -197,7 +199,7 @@ function ProjectRow({ project }: { project: Project }) {
             )}
             {filteredAgents.length > 0 && (
               <>
-                <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground uppercase tracking-wider">Agents</div>
+                <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("projects.agents")}</div>
                 {filteredAgents.map((a) => (
                   <button
                     type="button"
@@ -212,7 +214,7 @@ function ProjectRow({ project }: { project: Project }) {
               </>
             )}
             {filteredMembers.length === 0 && filteredAgents.length === 0 && leadFilter && (
-              <div className="px-2 py-3 text-center text-sm text-muted-foreground">No results</div>
+              <div className="px-2 py-3 text-center text-sm text-muted-foreground">{t("projects.noResults")}</div>
             )}
           </div>
         </PopoverContent>
@@ -220,7 +222,7 @@ function ProjectRow({ project }: { project: Project }) {
 
       {/* Created */}
       <span className="w-20 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-        {formatRelativeDate(project.created_at)}
+        {formatRelativeDate(project.created_at, t)}
       </span>
     </div>
   );
@@ -228,6 +230,7 @@ function ProjectRow({ project }: { project: Project }) {
 
 
 export function ProjectsPage() {
+  const { t } = useT("common");
   const wsId = useWorkspaceId();
   const { data: projects = [], isLoading } = useQuery(projectListOptions(wsId));
   const openCreateProject = () => useModalStore.getState().open("create-project");
@@ -238,14 +241,14 @@ export function ProjectsPage() {
       <PageHeader className="justify-between px-5">
         <div className="flex items-center gap-2">
           <FolderKanban className="h-4 w-4 text-muted-foreground" />
-          <h1 className="text-sm font-medium">Projects</h1>
+          <h1 className="text-sm font-medium">{t("projects.title")}</h1>
           {!isLoading && projects.length > 0 && (
             <span className="text-xs text-muted-foreground tabular-nums">{projects.length}</span>
           )}
         </div>
         <Button size="sm" variant="outline" onClick={openCreateProject}>
           <Plus className="h-3.5 w-3.5 mr-1" />
-          New project
+          {t("projects.newProject")}
         </Button>
       </PageHeader>
 
@@ -271,9 +274,9 @@ export function ProjectsPage() {
         ) : projects.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
             <FolderKanban className="h-10 w-10 mb-3 opacity-30" />
-            <p className="text-sm">No projects yet</p>
+            <p className="text-sm">{t("projects.noProjectsYet")}</p>
             <Button size="sm" variant="outline" className="mt-3" onClick={openCreateProject}>
-              Create your first project
+              {t("projects.createFirstProject")}
             </Button>
           </div>
         ) : (
@@ -282,12 +285,12 @@ export function ProjectsPage() {
             <div className="sticky top-0 z-[1] flex h-8 items-center gap-2 border-b bg-muted/30 px-5 text-xs font-medium text-muted-foreground">
               {/* Icon spacer + Name */}
               <span className="shrink-0 w-[24px]" />
-              <span className="min-w-0 flex-1">Name</span>
-              <span className="w-24 text-center shrink-0">Priority</span>
-              <span className="w-28 text-center shrink-0">Status</span>
-              <span className="w-24 text-center shrink-0">Progress</span>
-              <span className="w-10 text-center shrink-0">Lead</span>
-              <span className="w-20 text-right shrink-0">Created</span>
+              <span className="min-w-0 flex-1">{t("projects.columnName")}</span>
+              <span className="w-24 text-center shrink-0">{t("projects.columnPriority")}</span>
+              <span className="w-28 text-center shrink-0">{t("projects.columnStatus")}</span>
+              <span className="w-24 text-center shrink-0">{t("projects.columnProgress")}</span>
+              <span className="w-10 text-center shrink-0">{t("projects.columnLead")}</span>
+              <span className="w-20 text-right shrink-0">{t("projects.columnCreated")}</span>
             </div>
             {/* Rows */}
             {projects.map((project) => (

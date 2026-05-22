@@ -18,6 +18,7 @@ import { PriorityIcon } from "./priority-icon";
 import { PriorityPicker, AssigneePicker, DueDatePicker } from "./pickers";
 import { PRIORITY_CONFIG } from "@multica/core/issues/config";
 import { useViewStore } from "@multica/core/issues/stores/view-store-context";
+import { useT } from "@multica/core/i18n";
 import { ProgressRing } from "./progress-ring";
 import type { ChildProgress } from "./list-row";
 
@@ -50,6 +51,7 @@ export const BoardCardContent = memo(function BoardCardContent({
   editable?: boolean;
   childProgress?: ChildProgress;
 }) {
+  const { t } = useT("issues");
   const storeProperties = useViewStore((s) => s.cardProperties);
   const priorityCfg = PRIORITY_CONFIG[issue.priority];
   const wsId = useWorkspaceId();
@@ -64,10 +66,10 @@ export const BoardCardContent = memo(function BoardCardContent({
     (updates: Partial<UpdateIssueRequest>) => {
       updateIssueMutation.mutate(
         { id: issue.id, ...updates },
-        { onError: () => toast.error("Failed to update issue") },
+        { onError: () => toast.error(t("board.updateFailed")) },
       );
     },
-    [issue.id, updateIssueMutation],
+    [issue.id, updateIssueMutation, t],
   );
 
   const showPriority = storeProperties.priority;

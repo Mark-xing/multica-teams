@@ -16,6 +16,7 @@ import {
 import { STATUS_CONFIG } from "@multica/core/issues/config";
 import { useModalStore } from "@multica/core/modals";
 import { useViewStoreApi } from "@multica/core/issues/stores/view-store-context";
+import { useT } from "@multica/core/i18n";
 import { StatusIcon } from "./status-icon";
 import { DraggableBoardCard } from "./board-card";
 import type { ChildProgress } from "./list-row";
@@ -35,6 +36,7 @@ export function BoardColumn({
   totalCount?: number;
   footer?: ReactNode;
 }) {
+  const { t } = useT("issues");
   const cfg = STATUS_CONFIG[status];
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const viewStoreApi = useViewStoreApi();
@@ -93,7 +95,7 @@ export function BoardColumn({
                 </Button>
               }
             />
-            <TooltipContent>Add issue</TooltipContent>
+            <TooltipContent>{t("board.addIssue")}</TooltipContent>
           </Tooltip>
         </div>
       </div>
@@ -110,7 +112,7 @@ export function BoardColumn({
         </SortableContext>
         {issueIds.length === 0 && (
           <p className="py-8 text-center text-xs text-muted-foreground">
-            No issues
+            {t("board.noIssuesShort")}
           </p>
         )}
         {footer}

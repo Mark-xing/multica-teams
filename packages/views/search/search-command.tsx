@@ -35,6 +35,7 @@ import { paths, useCurrentWorkspace, useWorkspacePaths } from "@multica/core/pat
 import type { WorkspacePaths } from "@multica/core/paths";
 import { useModalStore } from "@multica/core/modals";
 import { workspaceListOptions } from "@multica/core/workspace/queries";
+import { useT } from "@multica/core/i18n";
 import { StatusIcon } from "../issues/components";
 import { STATUS_CONFIG } from "@multica/core/issues/config";
 import { PROJECT_STATUS_CONFIG } from "@multica/core/projects/config";
@@ -106,6 +107,9 @@ interface NavPage {
   keywords: string[];
 }
 
+// `label` is kept as a plain English string here for use as the i18n
+// fallback / cmdk filter token; the displayed text is resolved through
+// `t("search.page<Key>")` at render time.
 const navPages: NavPage[] = [
   { key: "inbox", label: "Inbox", icon: Inbox, keywords: ["inbox", "notifications"] },
   { key: "myIssues", label: "My Issues", icon: CircleUser, keywords: ["my", "issues", "assigned"] },
@@ -116,6 +120,17 @@ const navPages: NavPage[] = [
   { key: "skills", label: "Skills", icon: BookOpenText, keywords: ["skills", "library"] },
   { key: "settings", label: "Settings", icon: Settings, keywords: ["settings", "config", "preferences"] },
 ];
+
+const NAV_PAGE_I18N_KEY: Record<NavKey, string> = {
+  inbox: "search.pageInbox",
+  myIssues: "search.pageMyIssues",
+  issues: "search.pageIssues",
+  projects: "search.pageProjects",
+  agents: "search.pageAgents",
+  runtimes: "search.pageRuntimes",
+  skills: "search.pageSkills",
+  settings: "search.pageSettings",
+};
 
 type ThemeValue = "light" | "dark" | "system";
 
@@ -134,6 +149,7 @@ interface SearchResults {
 }
 
 export function SearchCommand() {
+  const { t } = useT("common");
   const { push, pathname, getShareableUrl } = useNavigation();
   const open = useSearchStore((s) => s.open);
   const setOpen = useSearchStore((s) => s.setOpen);
@@ -189,7 +205,7 @@ export function SearchCommand() {
     const activeThemeCheck = (value: ThemeValue) =>
       theme === value ? (
         <Check
-          aria-label="Current theme"
+          aria-label={t("search.currentTheme")}
           className="ml-auto size-4 shrink-0 text-muted-foreground"
         />
       ) : undefined;
@@ -197,7 +213,7 @@ export function SearchCommand() {
     const items: CommandItem[] = [
       {
         key: "new-issue",
-        label: "New Issue",
+        label: t("search.newIssue"),
         icon: Plus,
         keywords: ["new", "issue", "create", "add"],
         onSelect: () => {
@@ -207,7 +223,7 @@ export function SearchCommand() {
       },
       {
         key: "new-project",
-        label: "New Project",
+        label: t("search.newProject"),
         icon: Plus,
         keywords: ["new", "project", "create", "add"],
         onSelect: () => {
@@ -217,29 +233,29 @@ export function SearchCommand() {
       },
     ];
 
-    if (currentIssue) {
+    if (currentIssue && currentIssue.identifier) {
       const identifier = currentIssue.identifier;
       items.push(
         {
           key: "copy-issue-link",
-          label: "Copy Issue Link",
+          label: t("search.copyIssueLink"),
           icon: Link2,
           keywords: ["copy", "link", "share", "url", identifier.toLowerCase()],
           onSelect: () => {
             const url = getShareableUrl ? getShareableUrl(pathname) : window.location.href;
             void navigator.clipboard.writeText(url);
-            toast.success("Link copied");
+            toast.success(t("search.linkCopied"));
             setOpen(false);
           },
         },
         {
           key: "copy-issue-identifier",
-          label: `Copy Identifier (${identifier})`,
+          label: t("search.copyIdentifier", { identifier }),
           icon: Copy,
           keywords: ["copy", "id", "identifier", identifier.toLowerCase()],
           onSelect: () => {
             void navigator.clipboard.writeText(identifier);
-            toast.success(`Copied ${identifier}`);
+            toast.success(t("search.copiedIdentifier", { identifier }));
             setOpen(false);
           },
         },
@@ -249,7 +265,7 @@ export function SearchCommand() {
     items.push(
       {
         key: "theme-light",
-        label: "Switch to Light Theme",
+        label: t("search.themeLight"),
         icon: Sun,
         keywords: ["light", "theme", "appearance", "mode", "bright"],
         trailing: activeThemeCheck("light"),
@@ -260,7 +276,7 @@ export function SearchCommand() {
       },
       {
         key: "theme-dark",
-        label: "Switch to Dark Theme",
+        label: t("search.themeDark"),
         icon: Moon,
         keywords: ["dark", "theme", "appearance", "mode", "night"],
         trailing: activeThemeCheck("dark"),
@@ -271,7 +287,7 @@ export function SearchCommand() {
       },
       {
         key: "theme-system",
-        label: "Use System Theme",
+        label: t("search.themeSystem"),
         icon: Monitor,
         keywords: ["system", "theme", "appearance", "mode", "auto"],
         trailing: activeThemeCheck("system"),
@@ -283,7 +299,7 @@ export function SearchCommand() {
     );
 
     return items;
-  }, [currentIssue, getShareableUrl, pathname, setOpen, setTheme, theme]);
+  }, [currentIssue, getShareableUrl, pathname, setOpen, setTheme, t, theme]);
 
   const filteredCommands = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -448,9 +464,9 @@ export function SearchCommand() {
         showCloseButton={false}
       >
         <DialogHeader className="sr-only">
-          <DialogTitle>Search</DialogTitle>
+          <DialogTitle>{t("search.title")}</DialogTitle>
           <DialogDescription>
-            Search pages, issues, and projects
+            {t("search.description")}
           </DialogDescription>
         </DialogHeader>
         <CommandPrimitive
@@ -461,7 +477,7 @@ export function SearchCommand() {
           <div className="flex items-center gap-3 border-b px-4 py-3">
             <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
             <CommandPrimitive.Input
-              placeholder="Type a command or search..."
+              placeholder={t("search.searchPlaceholder")}
               value={query}
               onValueChange={handleValueChange}
               className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
@@ -477,21 +493,24 @@ export function SearchCommand() {
             {filteredPages.length > 0 && (
               <CommandPrimitive.Group className="p-2">
                 <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                  Pages
+                  {t("search.pages")}
                 </div>
-                {filteredPages.map((page) => (
-                  <CommandPrimitive.Item
-                    key={page.key}
-                    value={`page:${page.key}`}
-                    onSelect={() => handlePageSelect(page.key)}
-                    className="flex cursor-default select-none items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm outline-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-accent"
-                  >
-                    <page.icon className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="truncate">
-                      <HighlightText text={page.label} query={query} />
-                    </span>
-                  </CommandPrimitive.Item>
-                ))}
+                {filteredPages.map((page) => {
+                  const localizedLabel = t(NAV_PAGE_I18N_KEY[page.key]);
+                  return (
+                    <CommandPrimitive.Item
+                      key={page.key}
+                      value={`page:${page.key}`}
+                      onSelect={() => handlePageSelect(page.key)}
+                      className="flex cursor-default select-none items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm outline-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-accent"
+                    >
+                      <page.icon className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate">
+                        <HighlightText text={localizedLabel} query={query} />
+                      </span>
+                    </CommandPrimitive.Item>
+                  );
+                })}
               </CommandPrimitive.Group>
             )}
 
@@ -499,7 +518,7 @@ export function SearchCommand() {
             {filteredCommands.length > 0 && (
               <CommandPrimitive.Group className="p-2">
                 <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                  Commands
+                  {t("search.commands")}
                 </div>
                 {filteredCommands.map((cmd) => (
                   <CommandPrimitive.Item
@@ -522,7 +541,7 @@ export function SearchCommand() {
             {filteredWorkspaces.length > 0 && (
               <CommandPrimitive.Group className="p-2">
                 <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                  Switch Workspace
+                  {t("search.switchWorkspace")}
                 </div>
                 {filteredWorkspaces.map((ws) => (
                   <CommandPrimitive.Item
@@ -556,13 +575,13 @@ export function SearchCommand() {
               filteredCommands.length === 0 &&
               filteredWorkspaces.length === 0 && (
                 <CommandPrimitive.Empty className="py-10 text-center text-sm text-muted-foreground">
-                  No results found.
+                  {t("search.noResults")}
                 </CommandPrimitive.Empty>
               )}
 
             {!isLoading && results.projects.length > 0 && (
               <CommandPrimitive.Group
-                heading="Projects"
+                heading={t("search.pageProjects")}
                 className="p-2 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground"
               >
                 {results.projects.map((project) => (
@@ -603,7 +622,7 @@ export function SearchCommand() {
 
             {!isLoading && results.issues.length > 0 && (
               <CommandPrimitive.Group
-                heading="Issues"
+                heading={t("search.pageIssues")}
                 className="p-2 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground"
               >
                 {results.issues.map((issue) => (
@@ -651,7 +670,7 @@ export function SearchCommand() {
               <CommandPrimitive.Group className="p-2">
                 <div className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-muted-foreground">
                   <Clock className="size-3" />
-                  <span>Recent</span>
+                  <span>{t("search.recent")}</span>
                 </div>
                 {recentIssues.map((item) => (
                   <CommandPrimitive.Item
@@ -680,7 +699,7 @@ export function SearchCommand() {
 
             {!isLoading && !query.trim() && recentIssues.length === 0 && (
               <div className="px-5 py-4 text-center text-xs text-muted-foreground">
-                Type to search issues and projects
+                {t("search.emptyHint")}
               </div>
             )}
           </CommandPrimitive.List>

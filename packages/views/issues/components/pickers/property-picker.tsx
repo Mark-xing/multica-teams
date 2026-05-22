@@ -7,6 +7,7 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@multica/ui/components/ui/popover";
+import { useT } from "@multica/core/i18n";
 
 const HIGHLIGHT_CLASS = "bg-accent";
 const ITEM_SELECTOR = "button[data-picker-item]:not(:disabled)";
@@ -23,7 +24,7 @@ export function PropertyPicker({
   width = "w-48",
   align = "end",
   searchable = false,
-  searchPlaceholder = "Filter...",
+  searchPlaceholder,
   onSearchChange,
   children,
 }: {
@@ -38,6 +39,7 @@ export function PropertyPicker({
   onSearchChange?: (query: string) => void;
   children: React.ReactNode;
 }) {
+  const { t } = useT("issues");
   const [query, setQuery] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
@@ -124,8 +126,8 @@ export function PropertyPicker({
                 onSearchChange?.(e.target.value);
               }}
               onKeyDown={handleKeyDown}
-              placeholder={searchPlaceholder}
-              aria-label="Filter options"
+              placeholder={searchPlaceholder ?? t("pickers.filterPlaceholder")}
+              aria-label={t("pickers.filterOptionsAria")}
               className="w-full bg-transparent text-sm placeholder:text-muted-foreground outline-none"
             />
           </div>
@@ -193,9 +195,10 @@ export function PickerSection({
 // ---------------------------------------------------------------------------
 
 export function PickerEmpty() {
+  const { t } = useT("issues");
   return (
     <div className="px-2 py-3 text-center text-sm text-muted-foreground">
-      No results
+      {t("pickers.noResults")}
     </div>
   );
 }

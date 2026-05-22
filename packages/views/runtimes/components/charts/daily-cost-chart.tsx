@@ -11,19 +11,21 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@multica/ui/components/ui/chart";
+import { useT } from "@multica/core/i18n";
 import type { DailyCostData } from "../../utils";
 
-const costChartConfig = {
-  cost: { label: "Cost", color: "hsl(var(--chart-1))" },
-} satisfies ChartConfig;
-
 export function DailyCostChart({ data }: { data: DailyCostData[] }) {
+  const { t } = useT("runtimes");
   if (data.every((d) => d.cost === 0)) return null;
+
+  const chartConfig = {
+    cost: { label: t("charts.dailyCost.cost"), color: "hsl(var(--chart-1))" },
+  } satisfies ChartConfig;
 
   return (
     <div className="rounded-lg border p-4">
-      <h4 className="text-xs font-medium text-muted-foreground mb-3">Daily Estimated Cost</h4>
-      <ChartContainer config={costChartConfig} className="aspect-[2.5/1] w-full">
+      <h4 className="text-xs font-medium text-muted-foreground mb-3">{t("charts.dailyCost.title")}</h4>
+      <ChartContainer config={chartConfig} className="aspect-[2.5/1] w-full">
         <BarChart data={data} margin={{ left: 0, right: 0, top: 4, bottom: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis

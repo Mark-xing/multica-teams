@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { I18nProvider, resources } from "@multica/core/i18n";
 
 // The shared Dialog is a Base UI portal that's awkward to test — strip it to
 // simple pass-through wrappers. The typed-confirmation logic lives in the
@@ -18,13 +19,24 @@ vi.mock("@multica/ui/components/ui/dialog", () => ({
 
 import { DeleteWorkspaceDialog } from "./delete-workspace-dialog";
 
+// Wrap the SUT in an I18nProvider — the dialog reads its strings from
+// `useT('settings')` (Phase 4 i18n migration). Without the Provider,
+// react-i18next throws on render.
+function renderDialog(ui: React.ReactElement) {
+  return render(
+    <I18nProvider env="web" initialLocale="en" resources={resources}>
+      {ui}
+    </I18nProvider>,
+  );
+}
+
 describe("DeleteWorkspaceDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("disables Delete when input is empty", () => {
-    render(
+    renderDialog(
       <DeleteWorkspaceDialog
         workspaceName="acme"
         open
@@ -37,7 +49,7 @@ describe("DeleteWorkspaceDialog", () => {
 
   it("keeps Delete disabled when input doesn't match (case-sensitive)", async () => {
     const user = userEvent.setup();
-    render(
+    renderDialog(
       <DeleteWorkspaceDialog
         workspaceName="acme"
         open
@@ -57,7 +69,7 @@ describe("DeleteWorkspaceDialog", () => {
   it("enables Delete on exact match and calls onConfirm when clicked", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
-    render(
+    renderDialog(
       <DeleteWorkspaceDialog
         workspaceName="acme"
         open
@@ -77,7 +89,7 @@ describe("DeleteWorkspaceDialog", () => {
   it("submits on Enter when matched; ignores Enter when not matched", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
-    render(
+    renderDialog(
       <DeleteWorkspaceDialog
         workspaceName="acme"
         open
@@ -98,7 +110,7 @@ describe("DeleteWorkspaceDialog", () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     const onConfirm = vi.fn();
-    render(
+    renderDialog(
       <DeleteWorkspaceDialog
         workspaceName="acme"
         open
@@ -113,7 +125,7 @@ describe("DeleteWorkspaceDialog", () => {
   });
 
   it("shows loading state and disables both buttons while pending", () => {
-    render(
+    renderDialog(
       <DeleteWorkspaceDialog
         workspaceName="acme"
         loading
@@ -129,7 +141,7 @@ describe("DeleteWorkspaceDialog", () => {
   it("matches names with spaces, unicode, and other non-ASCII characters literally", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
-    render(
+    renderDialog(
       <DeleteWorkspaceDialog
         workspaceName="My 团队 🚀"
         open
@@ -146,24 +158,28 @@ describe("DeleteWorkspaceDialog", () => {
 
   it("resets the input when the workspace being deleted changes (e.g. rename mid-dialog)", () => {
     const { rerender } = render(
-      <DeleteWorkspaceDialog
-        workspaceName="old-name"
-        open
-        onOpenChange={vi.fn()}
-        onConfirm={vi.fn()}
-      />,
+      <I18nProvider env="web" initialLocale="en" resources={resources}>
+        <DeleteWorkspaceDialog
+          workspaceName="old-name"
+          open
+          onOpenChange={vi.fn()}
+          onConfirm={vi.fn()}
+        />
+      </I18nProvider>,
     );
     const input = screen.getByRole("textbox") as HTMLInputElement;
     // Simulate user typing (set value directly since userEvent.type would
     // lose focus across re-renders).
     input.value = "old-name";
     rerender(
-      <DeleteWorkspaceDialog
-        workspaceName="new-name"
-        open
-        onOpenChange={vi.fn()}
-        onConfirm={vi.fn()}
-      />,
+      <I18nProvider env="web" initialLocale="en" resources={resources}>
+        <DeleteWorkspaceDialog
+          workspaceName="new-name"
+          open
+          onOpenChange={vi.fn()}
+          onConfirm={vi.fn()}
+        />
+      </I18nProvider>,
     );
     expect(screen.getByRole("textbox")).toHaveValue("");
   });
@@ -171,12 +187,14 @@ describe("DeleteWorkspaceDialog", () => {
   it("clears the input when reopened so prior attempts don't leak", async () => {
     const user = userEvent.setup();
     const { rerender } = render(
-      <DeleteWorkspaceDialog
-        workspaceName="acme"
-        open
-        onOpenChange={vi.fn()}
-        onConfirm={vi.fn()}
-      />,
+      <I18nProvider env="web" initialLocale="en" resources={resources}>
+        <DeleteWorkspaceDialog
+          workspaceName="acme"
+          open
+          onOpenChange={vi.fn()}
+          onConfirm={vi.fn()}
+        />
+      </I18nProvider>,
     );
 
     await user.type(screen.getByRole("textbox"), "partial");
@@ -184,20 +202,24 @@ describe("DeleteWorkspaceDialog", () => {
 
     // Simulate close → reopen (e.g. user canceled, then clicked Delete again)
     rerender(
-      <DeleteWorkspaceDialog
-        workspaceName="acme"
-        open={false}
-        onOpenChange={vi.fn()}
-        onConfirm={vi.fn()}
-      />,
+      <I18nProvider env="web" initialLocale="en" resources={resources}>
+        <DeleteWorkspaceDialog
+          workspaceName="acme"
+          open={false}
+          onOpenChange={vi.fn()}
+          onConfirm={vi.fn()}
+        />
+      </I18nProvider>,
     );
     rerender(
-      <DeleteWorkspaceDialog
-        workspaceName="acme"
-        open
-        onOpenChange={vi.fn()}
-        onConfirm={vi.fn()}
-      />,
+      <I18nProvider env="web" initialLocale="en" resources={resources}>
+        <DeleteWorkspaceDialog
+          workspaceName="acme"
+          open
+          onOpenChange={vi.fn()}
+          onConfirm={vi.fn()}
+        />
+      </I18nProvider>,
     );
 
     expect(screen.getByRole("textbox")).toHaveValue("");

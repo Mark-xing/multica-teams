@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Zap, Play, Clock, Plus, Trash2, CheckCircle2, XCircle, Loader2, Pencil } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@multica/core/i18n";
 import { autopilotDetailOptions, autopilotRunsOptions } from "@multica/core/autopilots/queries";
 import {
   useUpdateAutopilot,
@@ -52,14 +53,15 @@ function formatDate(date: string): string {
   });
 }
 
-const RUN_STATUS_CONFIG: Record<string, { label: string; color: string; icon: typeof CheckCircle2; spin?: boolean }> = {
-  issue_created: { label: "Issue Created", color: "text-blue-500", icon: Clock },
-  running: { label: "Running", color: "text-blue-500", icon: Loader2, spin: true },
-  completed: { label: "Completed", color: "text-emerald-500", icon: CheckCircle2 },
-  failed: { label: "Failed", color: "text-destructive", icon: XCircle },
+const RUN_STATUS_CONFIG: Record<string, { labelKey: string; color: string; icon: typeof CheckCircle2; spin?: boolean }> = {
+  issue_created: { labelKey: "autopilots.detail.runStatus.issueCreated", color: "text-blue-500", icon: Clock },
+  running: { labelKey: "autopilots.detail.runStatus.running", color: "text-blue-500", icon: Loader2, spin: true },
+  completed: { labelKey: "autopilots.detail.runStatus.completed", color: "text-emerald-500", icon: CheckCircle2 },
+  failed: { labelKey: "autopilots.detail.runStatus.failed", color: "text-destructive", icon: XCircle },
 };
 
 function RunRow({ run }: { run: AutopilotRun }) {
+  const { t } = useT("common");
   const wsPaths = useWorkspacePaths();
   const cfg = (RUN_STATUS_CONFIG[run.status] ?? RUN_STATUS_CONFIG["issue_created"])!;
   const StatusIcon = cfg.icon;
@@ -67,11 +69,11 @@ function RunRow({ run }: { run: AutopilotRun }) {
   const content = (
     <>
       <StatusIcon className={cn("h-4 w-4 shrink-0", cfg.color, cfg.spin && "animate-spin")} />
-      <span className={cn("w-24 shrink-0 text-xs font-medium", cfg.color)}>{cfg.label}</span>
+      <span className={cn("w-24 shrink-0 text-xs font-medium", cfg.color)}>{t(cfg.labelKey)}</span>
       <span className="w-16 shrink-0 text-xs text-muted-foreground capitalize">{run.source}</span>
       <span className="flex-1 min-w-0 text-xs text-muted-foreground truncate">
         {run.issue_id ? (
-          "Issue linked"
+          t("autopilots.detail.issueLinked")
         ) : run.failure_reason ? (
           <span className="text-destructive">{run.failure_reason}</span>
         ) : null}
@@ -96,6 +98,7 @@ function RunRow({ run }: { run: AutopilotRun }) {
 }
 
 function TriggerRow({ trigger, autopilotId }: { trigger: AutopilotTrigger; autopilotId: string }) {
+  const { t } = useT("common");
   const deleteTrigger = useDeleteAutopilotTrigger();
 
   return (
@@ -108,7 +111,7 @@ function TriggerRow({ trigger, autopilotId }: { trigger: AutopilotTrigger; autop
             <span className="text-xs text-muted-foreground">({trigger.label})</span>
           )}
           {!trigger.enabled && (
-            <span className="text-xs bg-muted px-1.5 py-0.5 rounded">Disabled</span>
+            <span className="text-xs bg-muted px-1.5 py-0.5 rounded">{t("autopilots.detail.disabled")}</span>
           )}
         </div>
         {trigger.cron_expression && (
@@ -119,7 +122,7 @@ function TriggerRow({ trigger, autopilotId }: { trigger: AutopilotTrigger; autop
         )}
         {trigger.next_run_at && (
           <div className="text-xs text-muted-foreground">
-            Next: {formatDate(trigger.next_run_at)}
+            {t("autopilots.detail.next", { date: formatDate(trigger.next_run_at) })}
           </div>
         )}
       </div>
@@ -129,7 +132,7 @@ function TriggerRow({ trigger, autopilotId }: { trigger: AutopilotTrigger; autop
         className="h-7 w-7 shrink-0"
         onClick={() => {
           deleteTrigger.mutate({ autopilotId, triggerId: trigger.id });
-          toast.success("Trigger deleted");
+          toast.success(t("autopilots.toasts.triggerDeleted"));
         }}
       >
         <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -139,16 +142,16 @@ function TriggerRow({ trigger, autopilotId }: { trigger: AutopilotTrigger; autop
 }
 
 const PRIORITY_OPTIONS = [
-  { value: "urgent", label: "Urgent" },
-  { value: "high", label: "High" },
-  { value: "medium", label: "Medium" },
-  { value: "low", label: "Low" },
-  { value: "none", label: "None" },
+  { value: "urgent", labelKey: "autopilots.priority.urgent" },
+  { value: "high", labelKey: "autopilots.priority.high" },
+  { value: "medium", labelKey: "autopilots.priority.medium" },
+  { value: "low", labelKey: "autopilots.priority.low" },
+  { value: "none", labelKey: "autopilots.priority.none" },
 ];
 
 const EXECUTION_MODE_OPTIONS = [
-  { value: "create_issue", label: "Create Issue" },
-  { value: "run_only", label: "Run Only" },
+  { value: "create_issue", labelKey: "autopilots.executionMode.createIssue" },
+  { value: "run_only", labelKey: "autopilots.executionMode.runOnly" },
 ];
 
 function EditAutopilotDialog({
@@ -162,6 +165,7 @@ function EditAutopilotDialog({
   autopilot: { id: string; title: string; description?: string | null; assignee_id: string; priority: string; execution_mode: string; issue_title_template?: string | null };
   agents: { id: string; name: string; archived_at?: string | null }[];
 }) {
+  const { t } = useT("common");
   const updateAutopilot = useUpdateAutopilot();
   const [title, setTitle] = useState(autopilot.title);
   const [description, setDescription] = useState(autopilot.description ?? "");
@@ -194,9 +198,9 @@ function EditAutopilotDialog({
         execution_mode: executionMode as "create_issue" | "run_only",
       });
       onOpenChange(false);
-      toast.success("Autopilot updated");
+      toast.success(t("autopilots.toasts.updated"));
     } catch {
-      toast.error("Failed to update autopilot");
+      toast.error(t("autopilots.toasts.updateFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -205,16 +209,16 @@ function EditAutopilotDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
-        <DialogTitle>Edit Autopilot</DialogTitle>
+        <DialogTitle>{t("autopilots.dialog.editTitle")}</DialogTitle>
         <div className="space-y-4 pt-2">
           {/* Name */}
           <div>
-            <label className="text-xs font-medium text-muted-foreground">Name</label>
+            <label className="text-xs font-medium text-muted-foreground">{t("autopilots.dialog.name")}</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Daily code review"
+              placeholder={t("autopilots.dialog.namePlaceholder")}
               className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
               autoFocus
             />
@@ -222,11 +226,11 @@ function EditAutopilotDialog({
 
           {/* Prompt */}
           <div>
-            <label className="text-xs font-medium text-muted-foreground">Prompt</label>
+            <label className="text-xs font-medium text-muted-foreground">{t("autopilots.dialog.prompt")}</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Step-by-step instructions for the agent..."
+              placeholder={t("autopilots.dialog.promptPlaceholder")}
               rows={6}
               className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring resize-y"
             />
@@ -235,14 +239,14 @@ function EditAutopilotDialog({
           {/* Agent + Priority */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Agent</label>
+              <label className="text-xs font-medium text-muted-foreground">{t("autopilots.dialog.agent")}</label>
               <Select value={assigneeId} onValueChange={(v) => v && setAssigneeId(v)}>
                 <SelectTrigger className="mt-1 w-full">
                   <SelectValue>
                     {(value: string | null) => {
-                      if (!value) return "Select agent...";
+                      if (!value) return t("autopilots.dialog.selectAgent");
                       const agent = activeAgents.find((a) => a.id === value);
-                      return agent?.name ?? "Unknown Agent";
+                      return agent?.name ?? t("autopilots.dialog.unknownAgent");
                     }}
                   </SelectValue>
                 </SelectTrigger>
@@ -254,16 +258,19 @@ function EditAutopilotDialog({
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Priority</label>
+              <label className="text-xs font-medium text-muted-foreground">{t("autopilots.dialog.priority")}</label>
               <Select value={priority} onValueChange={(v) => v && setPriority(v)}>
                 <SelectTrigger className="mt-1 w-full">
                   <SelectValue>
-                    {(value: string | null) => PRIORITY_OPTIONS.find((o) => o.value === value)?.label ?? "Medium"}
+                    {(value: string | null) => {
+                      const opt = PRIORITY_OPTIONS.find((o) => o.value === value);
+                      return t(opt?.labelKey ?? "autopilots.priority.medium");
+                    }}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {PRIORITY_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    <SelectItem key={o.value} value={o.value}>{t(o.labelKey)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -272,16 +279,19 @@ function EditAutopilotDialog({
 
           {/* Execution Mode */}
           <div>
-            <label className="text-xs font-medium text-muted-foreground">Execution Mode</label>
+            <label className="text-xs font-medium text-muted-foreground">{t("autopilots.executionMode.label")}</label>
             <Select value={executionMode} onValueChange={(v) => v && setExecutionMode(v)}>
               <SelectTrigger className="mt-1 w-full">
                 <SelectValue>
-                  {(value: string | null) => EXECUTION_MODE_OPTIONS.find((o) => o.value === value)?.label ?? "Create Issue"}
+                  {(value: string | null) => {
+                    const opt = EXECUTION_MODE_OPTIONS.find((o) => o.value === value);
+                    return t(opt?.labelKey ?? "autopilots.executionMode.createIssue");
+                  }}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {EXECUTION_MODE_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  <SelectItem key={o.value} value={o.value}>{t(o.labelKey)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -290,10 +300,10 @@ function EditAutopilotDialog({
           {/* Actions */}
           <div className="flex justify-end gap-2 pt-1">
             <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("actions.cancel")}
             </Button>
             <Button size="sm" onClick={handleSubmit} disabled={!title.trim() || !assigneeId || submitting}>
-              {submitting ? "Saving..." : "Save"}
+              {submitting ? t("autopilots.dialog.saving") : t("actions.save")}
             </Button>
           </div>
         </div>
@@ -311,6 +321,7 @@ function AddTriggerDialog({
   onOpenChange: (open: boolean) => void;
   autopilotId: string;
 }) {
+  const { t } = useT("common");
   const createTrigger = useCreateAutopilotTrigger();
   const [config, setConfig] = useState<TriggerConfig>(getDefaultTriggerConfig);
   const [label, setLabel] = useState("");
@@ -332,9 +343,9 @@ function AddTriggerDialog({
       onOpenChange(false);
       setConfig(getDefaultTriggerConfig());
       setLabel("");
-      toast.success("Trigger added");
+      toast.success(t("autopilots.toasts.triggerAdded"));
     } catch {
-      toast.error("Failed to add trigger");
+      toast.error(t("autopilots.toasts.addTriggerFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -343,22 +354,22 @@ function AddTriggerDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
-        <DialogTitle>Add Trigger</DialogTitle>
+        <DialogTitle>{t("autopilots.dialog.addTrigger")}</DialogTitle>
         <div className="space-y-4 pt-2">
           <TriggerConfigSection config={config} onChange={setConfig} />
           <div>
-            <label className="text-xs font-medium text-muted-foreground">Label (optional)</label>
+            <label className="text-xs font-medium text-muted-foreground">{t("autopilots.dialog.labelOptional")}</label>
             <input
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. Weekday morning"
+              placeholder={t("autopilots.dialog.labelPlaceholder")}
               className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
           <div className="flex justify-end pt-1">
             <Button size="sm" onClick={handleSubmit} disabled={submitting}>
-              {submitting ? "Adding..." : "Add trigger"}
+              {submitting ? t("autopilots.dialog.adding") : t("autopilots.dialog.addTriggerBtn")}
             </Button>
           </div>
         </div>
@@ -368,6 +379,7 @@ function AddTriggerDialog({
 }
 
 export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
+  const { t } = useT("common");
   const wsId = useWorkspaceId();
   const wsPaths = useWorkspacePaths();
   const router = useNavigation();
@@ -425,7 +437,7 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
   if (!data) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground">
-        Autopilot not found
+        {t("autopilots.detail.notFound")}
       </div>
     );
   }
@@ -435,25 +447,32 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
   const handleRunNow = async () => {
     try {
       await triggerAutopilot.mutateAsync(autopilotId);
-      toast.success("Autopilot triggered");
+      toast.success(t("autopilots.toasts.triggered"));
     } catch (e: any) {
-      toast.error(e?.message || "Failed to trigger autopilot");
+      toast.error(e?.message || t("autopilots.toasts.triggerFailed"));
     }
   };
 
   const handleDelete = async () => {
     try {
       await deleteAutopilot.mutateAsync(autopilotId);
-      toast.success("Autopilot deleted");
+      toast.success(t("autopilots.toasts.deleted"));
       router.push(wsPaths.autopilots());
     } catch {
-      toast.error("Failed to delete autopilot");
+      toast.error(t("autopilots.toasts.deleteFailed"));
     }
   };
 
   const handleToggleStatus = (checked: boolean) => {
     updateAutopilot.mutate({ id: autopilotId, status: checked ? "active" : "paused" });
   };
+
+  const statusLabelKey =
+    autopilot.status === "active"
+      ? "autopilots.status.active"
+      : autopilot.status === "paused"
+        ? "autopilots.status.paused"
+        : "autopilots.status.archived";
 
   return (
     <div className="flex h-full flex-col">
@@ -471,26 +490,26 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
               checked={autopilot.status === "active"}
               onCheckedChange={handleToggleStatus}
               disabled={autopilot.status === "archived"}
-              aria-label={autopilot.status === "active" ? "Pause autopilot" : "Activate autopilot"}
+              aria-label={autopilot.status === "active" ? t("autopilots.detail.pause") : t("autopilots.detail.activate")}
             />
             <span className={cn(
-              "text-xs font-medium capitalize",
+              "text-xs font-medium",
               autopilot.status === "active" ? "text-emerald-500" :
               autopilot.status === "paused" ? "text-amber-500" :
               "text-muted-foreground",
             )}>
-              {autopilot.status}
+              {t(statusLabelKey)}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => setEditDialogOpen(true)}>
             <Pencil className="h-3.5 w-3.5 mr-1" />
-            Edit
+            {t("actions.edit")}
           </Button>
           <Button size="sm" onClick={handleRunNow} disabled={autopilot.status !== "active" || triggerAutopilot.isPending}>
             <Play className="h-3.5 w-3.5 mr-1" />
-            {triggerAutopilot.isPending ? "Running..." : "Run now"}
+            {triggerAutopilot.isPending ? t("autopilots.detail.running") : t("autopilots.detail.runNow")}
           </Button>
         </div>
       </PageHeader>
@@ -499,28 +518,30 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
         <div className="max-w-4xl mx-auto p-6 space-y-8">
           {/* Properties */}
           <section className="space-y-4">
-            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Properties</h2>
+            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">{t("autopilots.detail.properties")}</h2>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <label className="text-xs text-muted-foreground">Agent</label>
+                <label className="text-xs text-muted-foreground">{t("autopilots.dialog.agent")}</label>
                 <div className="mt-1 flex items-center gap-2">
                   <ActorAvatar actorType="agent" actorId={autopilot.assignee_id} size={20} />
                   <span>{getActorName("agent", autopilot.assignee_id)}</span>
                 </div>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground">Priority</label>
-                <div className="mt-1 capitalize">{autopilot.priority}</div>
+                <label className="text-xs text-muted-foreground">{t("autopilots.dialog.priority")}</label>
+                <div className="mt-1">
+                  {t(`autopilots.priority.${autopilot.priority}`)}
+                </div>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground">Execution Mode</label>
+                <label className="text-xs text-muted-foreground">{t("autopilots.executionMode.label")}</label>
                 <div className="mt-1">
-                  {autopilot.execution_mode === "create_issue" ? "Create Issue" : "Run Only"}
+                  {autopilot.execution_mode === "create_issue" ? t("autopilots.executionMode.createIssue") : t("autopilots.executionMode.runOnly")}
                 </div>
               </div>
               {autopilot.description && (
                 <div className="col-span-2">
-                  <label className="text-xs text-muted-foreground">Prompt</label>
+                  <label className="text-xs text-muted-foreground">{t("autopilots.dialog.prompt")}</label>
                   <div className="mt-1 whitespace-pre-wrap text-sm">{autopilot.description}</div>
                 </div>
               )}
@@ -530,20 +551,20 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
           {/* Triggers */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Triggers</h2>
+              <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">{t("autopilots.detail.triggers")}</h2>
               <Button size="sm" variant="outline" onClick={() => setTriggerDialogOpen(true)}>
                 <Plus className="h-3.5 w-3.5 mr-1" />
-                Add trigger
+                {t("autopilots.detail.addTrigger")}
               </Button>
             </div>
             {triggers.length === 0 ? (
               <div className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
-                No triggers configured. Add a schedule to run automatically.
+                {t("autopilots.detail.noTriggers")}
               </div>
             ) : (
               <div className="space-y-2">
-                {triggers.map((t) => (
-                  <TriggerRow key={t.id} trigger={t} autopilotId={autopilotId} />
+                {triggers.map((tg) => (
+                  <TriggerRow key={tg.id} trigger={tg} autopilotId={autopilotId} />
                 ))}
               </div>
             )}
@@ -551,7 +572,7 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
 
           {/* Run History */}
           <section className="space-y-3">
-            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Run History</h2>
+            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">{t("autopilots.detail.runHistory")}</h2>
             {runsLoading ? (
               <div className="space-y-1">
                 {Array.from({ length: 3 }).map((_, i) => (
@@ -560,7 +581,7 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
               </div>
             ) : runs.length === 0 ? (
               <div className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
-                No runs yet. Click &quot;Run now&quot; to trigger manually.
+                {t("autopilots.detail.noRuns")}
               </div>
             ) : (
               <div className="rounded-md border overflow-hidden">
@@ -573,10 +594,10 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
 
           {/* Danger zone */}
           <section className="space-y-3 pt-4 border-t">
-            <h2 className="text-sm font-medium text-destructive uppercase tracking-wider">Danger Zone</h2>
+            <h2 className="text-sm font-medium text-destructive uppercase tracking-wider">{t("autopilots.detail.dangerZone")}</h2>
             <Button size="sm" variant="destructive" onClick={handleDelete}>
               <Trash2 className="h-3.5 w-3.5 mr-1" />
-              Delete autopilot
+              {t("autopilots.detail.deleteAutopilot")}
             </Button>
           </section>
         </div>
