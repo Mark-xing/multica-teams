@@ -1318,3 +1318,162 @@ func (h *Handler) GetIssueGCCheck(w http.ResponseWriter, r *http.Request) {
 		"updated_at": issue.UpdatedAt.Time,
 	})
 }
+
+// ---------------------------------------------------------------------------
+// Task Input (interactive agent ↔ user communication)
+// ---------------------------------------------------------------------------
+
+// CreateTaskInput is called by the daemon when an agent invokes the ask_user
+// tool. It creates a pending input request and broadcasts it to the frontend
+// via the task:message channel so the Live Card can render an input UI.
+func (h *Handler) CreateTaskInput(w http.ResponseWriter, r *http.Request) {
+	taskID := chi.URLParam(r, "taskId")
+
+	var req struct {
+		InputID string   `json:"input_id"`
+		Prompt  string   `json:"prompt"`
+		Options []string `json:"options,omitempty"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if req.InputID == "" || req.Prompt == "" {
+		writeError(w, http.StatusBadRequest, "input_id and prompt are required")
+		return
+	}
+
+	task, ok := h.requireDaemonTaskAccess(w, r, taskID)
+	if !ok {
+		return
+	}
+
+	var optionsJSON []byte
+	if len(req.Options) > 0 {
+		optionsJSON, _ = json.Marshal(req.Options)
+	}
+
+	input, err := h.Queries.CreateTaskInput(r.Context(), db.CreateTaskInputParams{
+		TaskID:  parseUUID(taskID),
+		InputID: req.InputID,
+		Prompt:  req.Prompt,
+		Options: optionsJSON,
+	})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to create task input: "+err.Error())
+		return
+	}
+
+	// Broadcast as a task:message so the frontend Live Card picks it up.
+	workspaceID := ""
+	if task.IssueID.Valid {
+		if issue, err := h.Queries.GetIssue(r.Context(), task.IssueID); err == nil {
+			workspaceID = uuidToString(issue.WorkspaceID)
+		}
+	}
+	if workspaceID == "" && task.ChatSessionID.Valid {
+		if cs, err := h.Queries.GetChatSession(r.Context(), task.ChatSessionID); err == nil {
+			workspaceID = uuidToString(cs.WorkspaceID)
+		}
+	}
+	if workspaceID != "" {
+		h.publish(protocol.EventTaskMessage, workspaceID, "system", "", protocol.TaskMessagePayload{
+			TaskID:  taskID,
+			IssueID: uuidToString(task.IssueID),
+			Seq:     -1, // special seq for input requests
+			Type:    "input_request",
+			Content: req.Prompt,
+			Input:   map[string]any{"input_id": req.InputID, "options": req.Options},
+		})
+	}
+
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"id":       uuidToString(input.ID),
+		"input_id": input.InputID,
+		"status":   input.Status,
+	})
+}
+
+// SubmitTaskInput is called by the frontend when the user responds to an
+// input request. It resolves the pending input so the daemon can relay it.
+func (h *Handler) SubmitTaskInput(w http.ResponseWriter, r *http.Request) {
+	taskID := chi.URLParam(r, "taskId")
+
+	var req struct {
+		InputID  string `json:"input_id"`
+		Response string `json:"response"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if req.InputID == "" || req.Response == "" {
+		writeError(w, http.StatusBadRequest, "input_id and response are required")
+		return
+	}
+
+	// User-facing endpoint: verify the task belongs to the caller's workspace.
+	task, err := h.Queries.GetAgentTask(r.Context(), parseUUID(taskID))
+	if err != nil {
+		writeError(w, http.StatusNotFound, "task not found")
+		return
+	}
+	wsID := h.TaskService.ResolveTaskWorkspaceID(r.Context(), task)
+	if wsID == "" {
+		writeError(w, http.StatusNotFound, "task not found")
+		return
+	}
+
+	input, err := h.Queries.ResolveTaskInput(r.Context(), db.ResolveTaskInputParams{
+		TaskID:   parseUUID(taskID),
+		InputID:  req.InputID,
+		Response: pgtype.Text{String: req.Response, Valid: true},
+	})
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "failed to resolve input (may already be resolved)")
+		return
+	}
+
+	// Broadcast resolved event so the frontend can update the Live Card.
+	h.publish(protocol.EventTaskMessage, wsID, "system", "", protocol.TaskMessagePayload{
+		TaskID:  taskID,
+		IssueID: uuidToString(task.IssueID),
+		Seq:     -2, // special seq for input responses
+		Type:    "input_response",
+		Content: req.Response,
+		Input:   map[string]any{"input_id": req.InputID},
+	})
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id":       uuidToString(input.ID),
+		"input_id": input.InputID,
+		"status":   input.Status,
+		"response": input.Response.String,
+	})
+}
+
+// GetPendingTaskInput is called by the daemon to poll for resolved user
+// input during agent execution.
+func (h *Handler) GetPendingTaskInput(w http.ResponseWriter, r *http.Request) {
+	taskID := chi.URLParam(r, "taskId")
+	inputID := chi.URLParam(r, "inputId")
+
+	if _, ok := h.requireDaemonTaskAccess(w, r, taskID); !ok {
+		return
+	}
+
+	input, err := h.Queries.GetResolvedTaskInput(r.Context(), db.GetResolvedTaskInputParams{
+		TaskID:  parseUUID(taskID),
+		InputID: inputID,
+	})
+	if err != nil {
+		// Not yet resolved — return empty (daemon keeps polling).
+		writeJSON(w, http.StatusOK, map[string]any{"status": "pending"})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":   input.Status,
+		"response": input.Response.String,
+	})
+}

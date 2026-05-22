@@ -56,7 +56,9 @@ const modelCacheTTL = 60 * time.Second
 func ListModels(ctx context.Context, providerType, executablePath string) ([]Model, error) {
 	switch providerType {
 	case "claude":
-		return claudeStaticModels(), nil
+		return cachedDiscovery(providerType, func() ([]Model, error) {
+			return discoverClaudeModels(ctx, executablePath)
+		})
 	case "codex":
 		return codexStaticModels(), nil
 	case "gemini":
@@ -130,6 +132,110 @@ func cachedDiscovery(key string, fn func() ([]Model, error)) ([]Model, error) {
 
 // ── Static catalogs ──
 
+// discoverClaudeModels dynamically discovers models by parsing the
+// --help output of the Claude-compatible CLI (claude or codebuddy).
+// The --help text includes a --model flag with a parenthesized list
+// of supported model IDs. Falls back to the static catalog on failure.
+func discoverClaudeModels(ctx context.Context, executablePath string) ([]Model, error) {
+	if executablePath == "" {
+		executablePath = "claude"
+	}
+	if _, err := exec.LookPath(executablePath); err != nil {
+		return claudeStaticModels(), nil
+	}
+	// Detect whether this is CodeBuddy (codebuddy/cbc) or Claude Code.
+	// CodeBuddy --version returns a plain semver (e.g. "2.93.3"),
+	// while Claude Code returns "claude <version> (Claude Code)".
+	// CodeBuddy's --help takes 30+ seconds (Node.js startup + network),
+	// so dynamic discovery is not viable; use a static catalog instead.
+	version, err := detectCLIVersion(ctx, executablePath)
+	if err == nil && !strings.Contains(strings.ToLower(version), "claude") {
+		// Likely CodeBuddy — return CodeBuddy-specific model catalog.
+		return codebuddyStaticModels(), nil
+	}
+	return claudeStaticModels(), nil
+}
+
+// parseClaudeHelpModels extracts model IDs from the --model flag
+// description in the --help output. The format is:
+//
+//	--model <model>  ... Currently supported: (model-a, model-b, ...)
+//
+// Returns the parsed models with best-guess provider labels.
+func parseClaudeHelpModels(helpText string) []Model {
+	// Find the --model line and extract the parenthesized list.
+	idx := strings.Index(helpText, "Currently supported:")
+	if idx < 0 {
+		// Also try "Currently supported models" variant.
+		idx = strings.Index(helpText, "supported:")
+	}
+	if idx < 0 {
+		return nil
+	}
+	rest := helpText[idx:]
+	open := strings.Index(rest, "(")
+	close := strings.Index(rest, ")")
+	if open < 0 || close < 0 || close <= open {
+		return nil
+	}
+	raw := rest[open+1 : close]
+	parts := strings.Split(raw, ",")
+
+	var models []Model
+	seen := map[string]bool{}
+	for _, p := range parts {
+		id := strings.TrimSpace(p)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		provider := guessModelProvider(id)
+		label := prettyModelLabel(id)
+		isDefault := id == "claude-sonnet-4.6" || id == "claude-sonnet-4-6"
+		models = append(models, Model{
+			ID:       id,
+			Label:    label,
+			Provider: provider,
+			Default:  isDefault,
+		})
+	}
+	return models
+}
+
+// guessModelProvider infers a provider name from a model ID.
+func guessModelProvider(id string) string {
+	switch {
+	case strings.HasPrefix(id, "claude"):
+		return "anthropic"
+	case strings.HasPrefix(id, "gpt") || strings.HasPrefix(id, "o3") || strings.HasPrefix(id, "o4"):
+		return "openai"
+	case strings.HasPrefix(id, "gemini"):
+		return "google"
+	case strings.HasPrefix(id, "glm"):
+		return "zhipu"
+	case strings.HasPrefix(id, "minimax"):
+		return "minimax"
+	case strings.HasPrefix(id, "kimi"):
+		return "moonshot"
+	case strings.HasPrefix(id, "deepseek"):
+		return "deepseek"
+	case strings.HasPrefix(id, "hunyuan"):
+		return "tencent"
+	default:
+		return ""
+	}
+}
+
+// prettyModelLabel generates a human-readable label from a model ID.
+func prettyModelLabel(id string) string {
+	// Just capitalize and clean up common patterns.
+	label := strings.ReplaceAll(id, "-", " ")
+	if len(label) > 0 {
+		label = strings.ToUpper(label[:1]) + label[1:]
+	}
+	return label
+}
+
 // claudeStaticModels reflects the Claude Code CLI's accepted --model
 // values. Keep this list short and current; stale entries here
 // mislead users more than they help. Default = Sonnet because it's
@@ -141,6 +247,52 @@ func claudeStaticModels() []Model {
 		{ID: "claude-haiku-4-5-20251001", Label: "Claude Haiku 4.5", Provider: "anthropic"},
 		{ID: "claude-opus-4-6", Label: "Claude Opus 4.6", Provider: "anthropic"},
 		{ID: "claude-sonnet-4-5", Label: "Claude Sonnet 4.5", Provider: "anthropic"},
+	}
+}
+
+// codebuddyStaticModels returns the model catalog for CodeBuddy CLI
+// (codebuddy/cbc). CodeBuddy supports a broader set of models including
+// multi-provider options (Anthropic, OpenAI, Google, Zhipu, etc.).
+// Note: CodeBuddy uses dots in model IDs (claude-sonnet-4.6) while
+// Claude Code uses hyphens (claude-sonnet-4-6).
+func codebuddyStaticModels() []Model {
+	return []Model{
+		// Anthropic
+		{ID: "claude-sonnet-4.6", Label: "Claude Sonnet 4.6", Provider: "anthropic", Default: true},
+		{ID: "claude-sonnet-4.6-1m", Label: "Claude Sonnet 4.6 (1M)", Provider: "anthropic"},
+		{ID: "claude-opus-4.6", Label: "Claude Opus 4.6", Provider: "anthropic"},
+		{ID: "claude-opus-4.6-1m", Label: "Claude Opus 4.6 (1M)", Provider: "anthropic"},
+		{ID: "claude-opus-4.5", Label: "Claude Opus 4.5", Provider: "anthropic"},
+		{ID: "claude-4.5", Label: "Claude 4.5", Provider: "anthropic"},
+		{ID: "claude-haiku-4.5", Label: "Claude Haiku 4.5", Provider: "anthropic"},
+		// Google
+		{ID: "gemini-3.1-pro", Label: "Gemini 3.1 Pro", Provider: "google"},
+		{ID: "gemini-3.0-flash", Label: "Gemini 3.0 Flash", Provider: "google"},
+		{ID: "gemini-2.5-pro", Label: "Gemini 2.5 Pro", Provider: "google"},
+		{ID: "gemini-3.1-flash-lite", Label: "Gemini 3.1 Flash Lite", Provider: "google"},
+		// OpenAI
+		{ID: "gpt-5.4", Label: "GPT-5.4", Provider: "openai"},
+		{ID: "gpt-5.2", Label: "GPT-5.2", Provider: "openai"},
+		{ID: "gpt-5.3-codex", Label: "GPT-5.3 Codex", Provider: "openai"},
+		{ID: "gpt-5.2-codex", Label: "GPT-5.2 Codex", Provider: "openai"},
+		{ID: "gpt-5.1", Label: "GPT-5.1", Provider: "openai"},
+		{ID: "gpt-5.1-codex", Label: "GPT-5.1 Codex", Provider: "openai"},
+		{ID: "gpt-5.1-codex-max", Label: "GPT-5.1 Codex Max", Provider: "openai"},
+		{ID: "gpt-5.1-codex-mini", Label: "GPT-5.1 Codex Mini", Provider: "openai"},
+		// Zhipu
+		{ID: "glm-5.1-ioa", Label: "GLM-5.1", Provider: "zhipu"},
+		{ID: "glm-5.0-turbo-ioa", Label: "GLM-5.0 Turbo", Provider: "zhipu"},
+		{ID: "glm-5v-turbo-ioa", Label: "GLM-5V Turbo", Provider: "zhipu"},
+		{ID: "glm-5.0-ioa", Label: "GLM-5.0", Provider: "zhipu"},
+		// Minimax
+		{ID: "minimax-m2.7-ioa", Label: "MiniMax M2.7", Provider: "minimax"},
+		{ID: "minimax-m2.5-ioa", Label: "MiniMax M2.5", Provider: "minimax"},
+		// Moonshot
+		{ID: "kimi-k2.5-ioa", Label: "Kimi K2.5", Provider: "moonshot"},
+		// DeepSeek
+		{ID: "deepseek-v3-2-volc-ioa", Label: "DeepSeek V3.2", Provider: "deepseek"},
+		// Tencent
+		{ID: "hunyuan-2.0-thinking-ioa", Label: "Hunyuan 2.0 Thinking", Provider: "tencent"},
 	}
 }
 

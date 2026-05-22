@@ -99,6 +99,33 @@ func (c *Client) ReportTaskMessages(ctx context.Context, taskID string, messages
 	}, nil)
 }
 
+// CreateTaskInput creates an input request for user interaction during agent execution.
+func (c *Client) CreateTaskInput(ctx context.Context, taskID, inputID, prompt string, options []string) error {
+	body := map[string]any{
+		"input_id": inputID,
+		"prompt":   prompt,
+	}
+	if len(options) > 0 {
+		body["options"] = options
+	}
+	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/tasks/%s/input", taskID), body, nil)
+}
+
+// PollTaskInput polls for a resolved user input response.
+func (c *Client) PollTaskInput(ctx context.Context, taskID, inputID string) (string, bool, error) {
+	var resp struct {
+		Status   string `json:"status"`
+		Response string `json:"response"`
+	}
+	if err := c.getJSON(ctx, fmt.Sprintf("/api/daemon/tasks/%s/input/%s", taskID, inputID), &resp); err != nil {
+		return "", false, err
+	}
+	if resp.Status == "resolved" {
+		return resp.Response, true, nil
+	}
+	return "", false, nil
+}
+
 func (c *Client) CompleteTask(ctx context.Context, taskID, output, branchName, sessionID, workDir string) error {
 	body := map[string]any{"output": output}
 	if branchName != "" {

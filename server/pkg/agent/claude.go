@@ -396,8 +396,13 @@ func buildClaudeArgs(opts ExecOptions, logger *slog.Logger) []string {
 		"--output-format", "stream-json",
 		"--input-format", "stream-json",
 		"--verbose",
-		"--strict-mcp-config",
 		"--permission-mode", "bypassPermissions",
+	}
+	// Only enforce --strict-mcp-config when the agent has an explicit
+	// mcp_config. Without it, let the agent inherit user-level MCP
+	// servers and skills (e.g. from ~/.workbuddy/skills/).
+	if len(opts.McpConfig) > 0 {
+		args = append(args, "--strict-mcp-config")
 	}
 	if opts.Model != "" {
 		args = append(args, "--model", opts.Model)

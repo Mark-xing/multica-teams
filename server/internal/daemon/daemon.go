@@ -1242,6 +1242,22 @@ func (d *Daemon) executeAndDrain(ctx context.Context, backend agent.Backend, pro
 	defer drainCancel()
 
 	var toolCount atomic.Int32
+
+	// Send an initial "running" message immediately so the frontend live log
+	// has at least one item — otherwise providers that don't stream NDJSON
+	// events (e.g. legacy openclaw) show the unhelpful "no live log" fallback.
+	{
+		initCtx, initCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		if err := d.client.ReportTaskMessages(initCtx, taskID, []TaskMessageData{{
+			Seq:     0,
+			Type:    "text",
+			Content: "Agent started, processing...",
+		}}); err != nil {
+			taskLog.Debug("failed to send init message", "error", err)
+		}
+		initCancel()
+	}
+
 	go func() {
 		var seq atomic.Int32
 		var mu sync.Mutex

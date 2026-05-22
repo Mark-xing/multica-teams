@@ -94,6 +94,13 @@ func buildMetaSkillContent(provider string, ctx TaskContextForEnv) string {
 	b.WriteString("- `multica autopilot trigger <id>` — Manually trigger an autopilot to run once\n")
 	b.WriteString("- `multica autopilot delete <id>` — Delete an autopilot\n\n")
 
+	b.WriteString("### Interactive\n")
+	b.WriteString("- `multica task ask --prompt \"...\"` — Ask the user a question and wait for their response (appears in the Live Card UI)\n")
+	b.WriteString("  - For multiple choice: `multica task ask --prompt \"Which approach?\" --option \"Option A\" --option \"Option B\"`\n")
+	b.WriteString("  - The command blocks until the user responds, then prints their answer to stdout\n")
+	b.WriteString("  - Use this when you need user confirmation, preference, or clarification before proceeding\n")
+	b.WriteString("  - **Do NOT use this for final results** — use `multica issue comment add` for that\n\n")
+
 	// Inject available repositories section.
 	if len(ctx.Repos) > 0 {
 		b.WriteString("## Repositories\n\n")
