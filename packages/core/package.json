@@ -64,11 +64,15 @@
     "./utils": "./utils.ts",
     "./constants/*": "./constants/*.ts",
     "./platform": "./platform/index.ts",
-    "./analytics": "./analytics/index.ts"
+    "./analytics": "./analytics/index.ts",
+    "./i18n": "./i18n/index.ts",
+    "./i18n/server": "./i18n/server.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "^5.96.2",
+    "i18next": "catalog:",
+    "react-i18next": "catalog:",
     "posthog-js": "catalog:",
     "zustand": "catalog:"
   },

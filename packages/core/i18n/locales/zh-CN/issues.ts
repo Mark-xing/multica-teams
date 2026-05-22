@@ -1,0 +1,273 @@
+/**
+ * `issues` namespace — Simplified Chinese.
+ *
+ * 任务列表 / 看板 / 详情 / 评论 / 选择器 / Agent 实时卡 / 批量操作。
+ *
+ * **重要**：`status` / `priority` 子对象的 key 必须与后端枚举值 1:1 对齐
+ *   - status: backlog / todo / in_progress / in_review / done / blocked / cancelled
+ *   - priority: urgent / high / medium / low / none
+ *
+ * 翻译规范：
+ *   - In Progress="进行中"、In Review="审核中"、Done="已完成"、Blocked="阻塞"、Cancelled="已取消"
+ *   - Urgent="紧急"、High="高"、Medium="中"、Low="低"、No priority="无优先级"
+ */
+
+const issues = {
+  header: {
+    title: "任务",
+    boardView: "看板视图",
+    listView: "列表视图",
+    filterPlaceholder: "筛选…",
+    sortAscending: "升序",
+    sortDescending: "降序",
+    sortManual: "手动",
+    scopeAll: "全部",
+    scopeAllDescription: "工作区中的所有任务",
+    scopeMembers: "成员",
+    scopeMembersDescription: "指派给团队成员的任务",
+    scopeAgents: "Agent",
+    scopeAgentsDescription: "指派给 AI Agent 的任务",
+  },
+
+  status: {
+    backlog: "待办",
+    todo: "未开始",
+    in_progress: "进行中",
+    in_review: "审核中",
+    done: "已完成",
+    blocked: "阻塞",
+    cancelled: "已取消",
+  },
+
+  priority: {
+    urgent: "紧急",
+    high: "高",
+    medium: "中",
+    low: "低",
+    none: "无优先级",
+  },
+
+  list: {
+    empty: "没有符合筛选条件的任务。",
+    emptyAll: "工作区暂无任务。",
+    loadMore: "加载更多",
+    loading: "加载中…",
+    showDone: "显示已完成",
+    hideDone: "隐藏已完成",
+  },
+
+  board: {
+    empty: "本列暂无任务。",
+    noIssuesShort: "暂无任务",
+    addIssue: "添加任务",
+    columnEmpty: "拖到此处",
+    moveFailed: "无法移动任务",
+    updateFailed: "无法更新任务",
+  },
+
+  page: {
+    workspaceFallback: "工作区",
+    breadcrumbIssues: "任务",
+    emptyTitle: "暂无任务",
+    emptyHint: "创建任务以开始使用。",
+  },
+
+  detail: {
+    titlePlaceholder: "任务标题",
+    descriptionPlaceholder: "添加描述…",
+    backToIssues: "返回任务列表",
+    parentIssueLabel: "父任务",
+    parentIssueSection: "父任务",
+    subIssueOf: "子任务属于",
+    subIssuesLabel: "子任务",
+    addSubIssues: "添加子任务",
+    properties: "属性",
+    details: "详情",
+    tokenUsage: "Token 用量",
+    cacheReadWrite: "{{read}} 读 / {{write}} 写",
+    activity: "动态",
+    toggleSidebar: "切换侧边栏",
+    unassigned: "未指派",
+    save: "保存",
+    cancel: "取消",
+    notFoundInWorkspace: "该任务不存在或已在此工作区被删除。",
+    searchIssuesPlaceholder: "搜索任务…",
+    searching: "搜索中…",
+    noIssuesFound: "未找到任务。",
+    typeToSearchIssues: "输入以搜索任务",
+    confirmDeleteLong: "此操作将永久删除该任务及其所有评论，且无法撤销。",
+    setAsParentSuccess: "已将 {{identifier}} 设为父任务",
+    addedAsSubIssueSuccess: "已添加 {{identifier}} 为子任务",
+    addSubIssueFailed: "无法添加子任务",
+    fields: {
+      status: "状态",
+      priority: "优先级",
+      assignee: "指派人",
+      dueDate: "截止日期",
+      project: "项目",
+      createdBy: "创建者",
+      created: "创建时间",
+      updated: "更新时间",
+      runs: "运行次数",
+      input: "输入",
+      output: "输出",
+      cache: "缓存",
+    },
+    actions: {
+      delete: "删除",
+      deleteIssue: "删除任务",
+      deleting: "删除中…",
+      pin: "置顶到侧边栏",
+      unpin: "从侧边栏取消置顶",
+      subscribe: "订阅",
+      unsubscribe: "取消订阅",
+      copyLink: "复制链接",
+      linkCopied: "已复制链接",
+      setParent: "设置父任务",
+      setParentDescription: "搜索一个任务作为当前任务的父级",
+      setParentEllipsis: "设置父任务…",
+      addSubIssue: "添加子任务",
+      addSubIssueEllipsis: "添加子任务…",
+      addSubIssueDescription: "搜索一个任务作为子任务",
+      createSubIssue: "新建子任务",
+      removeParent: "移除父任务",
+      more: "更多",
+    },
+    subscribers: {
+      groupAgents: "Agent",
+      groupMembers: "成员",
+      placeholder: "修改订阅者…",
+      noResultsFound: "未找到结果",
+    },
+    confirmDelete: "确认删除任务？",
+    confirmDeleteDescription: "此操作无法撤销。",
+    deleted: "已删除任务",
+    deleteFailed: "无法删除任务",
+    updateStatusFailed: "无法更新状态",
+    updateFailed: "无法更新任务",
+  },
+
+  comments: {
+    empty: "暂无评论。",
+    write: "发表评论…",
+    reply: "写一条回复…",
+    edit: "编辑评论…",
+    submit: "评论",
+    submitting: "发布中…",
+    save: "保存",
+    saving: "保存中…",
+    cancel: "取消",
+    delete: "删除",
+    edit_action: "编辑",
+    deleteTitle: "删除评论",
+    edited: "已编辑",
+    confirmDelete: "该评论将被永久删除，且无法撤销。",
+    confirmDeleteWithReplies: "该评论及其所有回复将被永久删除，且无法撤销。",
+    copy: "复制",
+    copied: "已复制",
+    updateFailed: "无法更新评论",
+    postFailed: "无法发表评论",
+    replyCount_one: "{{count}} 条回复",
+    replyCount_other: "{{count}} 条回复",
+  },
+
+  pickers: {
+    statusTrigger: "状态",
+    priorityTrigger: "优先级",
+    assigneeTrigger: "指派人",
+    dueDateTrigger: "截止日期",
+    assigneeSearch: "搜索指派人…",
+    statusSearch: "搜索状态…",
+    prioritySearch: "搜索优先级…",
+    noAssignee: "无指派人",
+    noDueDate: "无截止日期",
+    clearDate: "清除日期",
+    today: "今天",
+    tomorrow: "明天",
+    nextWeek: "下周",
+    assignToPlaceholder: "指派给…",
+    unassigned: "未指派",
+    dueDateLabel: "截止日期",
+    filterPlaceholder: "筛选…",
+    filterOptionsAria: "筛选选项",
+    noResults: "无结果",
+  },
+
+  agentLiveCard: {
+    expand: "展开",
+    collapse: "收起",
+    expandTranscript: "展开执行记录",
+    stopAgent: "停止 Agent",
+    stop: "停止",
+    workingHint: "Agent 正在工作 —— 实时事件将在此处显示。",
+    cancelTaskFailed: "无法取消任务",
+    submitResponseFailed: "无法提交回复",
+    responsePlaceholder: "输入你的回复…",
+    replied: "已回复：{{reply}}",
+    eventLabels: {
+      agent: "Agent",
+      thinking: "思考",
+      tool: "工具",
+      result: "结果",
+      event: "事件",
+      error: "错误",
+    },
+    transcriptEmpty: "尚无执行记录。",
+    copyAll: "全部复制",
+    copyAllCopied: "已复制",
+    copyTranscriptFailed: "无法复制执行记录",
+    timelineNav: "时间线",
+  },
+
+  batch: {
+    selectedCount_one: "已选 {{count}} 项",
+    selectedCount_other: "已选 {{count}} 项",
+    delete: "删除",
+    deleteFailed: "无法删除任务",
+    updateFailed: "无法更新任务",
+    setStatus: "设置状态",
+    setPriority: "设置优先级",
+    setAssignee: "设置指派人",
+    cancel: "取消",
+    confirmDeleteTitle_one: "删除 {{count}} 个任务？",
+    confirmDeleteTitle_other: "删除 {{count}} 个任务？",
+    confirmDeleteDescription_one:
+      "此操作无法撤销。所选任务及所有相关数据将被永久删除。",
+    confirmDeleteDescription_other:
+      "此操作无法撤销。所选任务及所有相关数据将被永久删除。",
+    deleted_one: "已删除 {{count}} 个任务",
+    deleted_other: "已删除 {{count}} 个任务",
+    updated_one: "已更新 {{count}} 个任务",
+    updated_other: "已更新 {{count}} 个任务",
+  },
+
+  backlogAgentHint: {
+    title: "请注意",
+    description:
+      "此任务处于「待办」状态。Agent 只会处理「未开始」及之后状态的任务——请先变更状态再指派。",
+    confirm: "我知道了",
+    cancel: "取消",
+    pausedTitle: "Agent 已在「待办」中暂停",
+    pausedDescription:
+      "此任务已搁置，已指派的 Agent 将会等待。需要 Agent 开始时，请将任务移动到「未开始」。",
+    backlogLabel: "待办",
+    backlogHint: "Agent 保持暂停",
+    todoLabel: "未开始",
+    todoHint: "Agent 开始执行",
+    dontShowAgain: "不再提示",
+    keepInBacklog: "保留在待办",
+    moveToTodo: "移动到未开始",
+  },
+
+  mentionCard: {
+    open: "打开任务",
+  },
+
+  actor: {
+    agent: "Agent",
+    you: "你",
+    system: "系统",
+  },
+} as const;
+
+export default issues;
