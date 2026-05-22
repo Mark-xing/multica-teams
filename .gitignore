@@ -45,6 +45,14 @@ apps/web/test-results/
 .claude/
 .tool-versions
 
+# AI assistant scratch & QA artifacts (per-developer, not project state)
+.workbuddy/
+.playwright-cli/
+.playwright-mcp/
+qa-*.png
+qa-*.yaml
+qa-*.yml
+
 # feature tracking
 _features/
 
